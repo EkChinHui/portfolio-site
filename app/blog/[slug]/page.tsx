@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
 import { CustomMDX } from 'app/components/mdx'
-import { formatDate, getBlogPosts } from 'app/blog/utils'
+import { formatDate, getBlogPosts, getReadingTime } from 'app/blog/utils'
 import { baseUrl } from 'app/sitemap'
+import { ReadingProgress } from 'app/components/reading-progress'
 
 export async function generateStaticParams() {
   let posts = getBlogPosts()
@@ -58,8 +59,11 @@ export default function Blog({ params }) {
     notFound()
   }
 
+  const readingTime = getReadingTime(post.content)
+
   return (
     <section>
+      <ReadingProgress />
       <script
         type="application/ld+json"
         suppressHydrationWarning
@@ -77,7 +81,7 @@ export default function Blog({ params }) {
             url: `${baseUrl}/blog/${post.slug}`,
             author: {
               '@type': 'Person',
-              name: 'My Portfolio',
+              name: 'Ek Chin Hui',
             },
           }),
         }}
@@ -86,8 +90,11 @@ export default function Blog({ params }) {
         {post.metadata.title}
       </h1>
       <div className="flex justify-between items-center mt-2 mb-8 text-sm">
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p style={{ color: 'var(--gruvbox-grey1)' }}>
           {formatDate(post.metadata.publishedAt)}
+        </p>
+        <p style={{ color: 'var(--gruvbox-grey1)' }}>
+          {readingTime}
         </p>
       </div>
       <article className="prose">

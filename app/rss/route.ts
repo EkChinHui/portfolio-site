@@ -27,9 +27,9 @@ export async function GET() {
   const rssFeed = `<?xml version="1.0" encoding="UTF-8" ?>
   <rss version="2.0">
     <channel>
-        <title>My Portfolio</title>
+        <title>Ek Chin Hui</title>
         <link>${baseUrl}</link>
-        <description>This is my portfolio RSS feed</description>
+        <description>AI Engineering Lead - thoughts on AI, machine learning, and software engineering</description>
         ${itemsXml}
     </channel>
   </rss>`

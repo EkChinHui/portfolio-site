@@ -11,15 +11,15 @@ import { baseUrl } from './sitemap'
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: 'Next.js Portfolio Starter',
-    template: '%s | Next.js Portfolio Starter',
+    default: 'Ek Chin Hui | AI Engineering Lead',
+    template: '%s | Ek Chin Hui',
   },
-  description: 'This is my portfolio.',
+  description: 'AI Engineering Lead specializing in generative AI, multi-agent systems, and computer vision. Building production AI solutions for enterprise and government.',
   openGraph: {
-    title: 'My Portfolio',
-    description: 'This is my portfolio.',
+    title: 'Ek Chin Hui | AI Engineering Lead',
+    description: 'AI Engineering Lead specializing in generative AI, multi-agent systems, and computer vision. Building production AI solutions for enterprise and government.',
     url: baseUrl,
-    siteName: 'My Portfolio',
+    siteName: 'Ek Chin Hui',
     locale: 'en_US',
     type: 'website',
   },
@@ -47,10 +47,13 @@ export default function RootLayout({
     <html
       lang="en"
       className={cx(
-        'text-black bg-white dark:text-white dark:bg-black',
         GeistSans.variable,
         GeistMono.variable
       )}
+      style={{
+        backgroundColor: 'var(--gruvbox-bg0)',
+        color: 'var(--gruvbox-fg0)',
+      }}
     >
       <body className="antialiased max-w-xl mx-4 mt-8 lg:mx-auto">
         <main className="flex-auto min-w-0 mt-6 flex flex-col px-2 md:px-0">
