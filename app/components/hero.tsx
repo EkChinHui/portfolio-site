@@ -24,9 +24,9 @@ function StatusBadge() {
 
 function QuickStats() {
   const stats = [
-    { value: '16', label: 'Engineers Led' },
-    { value: '4+', label: 'Years in AI' },
-    { value: 'NUS', label: 'CS Graduate' },
+    { value: '☕', label: 'Coffee Lover' },
+    { value: '🪴', label: 'Plant Parent' },
+    { value: '🎵', label: 'Vinyl Collector' },
   ]
 
   return (

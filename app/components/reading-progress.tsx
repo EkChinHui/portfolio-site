@@ -1,14 +1,22 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 export function ReadingProgress() {
   const progressRef = useRef<HTMLDivElement>(null)
   const rafRef = useRef<number | null>(null)
   const currentProgress = useRef(0)
   const targetProgress = useRef(0)
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (!mounted) return
+
     const lerp = (start: number, end: number, factor: number) => {
       return start + (end - start) * factor
     }
@@ -51,9 +59,12 @@ export function ReadingProgress() {
         rafRef.current = null
       }
     }
-  }, [])
+  }, [mounted])
 
-  return (
+  // Use portal to render outside of PageTransition's transform context
+  if (!mounted) return null
+
+  return createPortal(
     <div
       ref={progressRef}
       className="fixed top-0 left-0 w-full h-1 z-50 origin-left"
@@ -62,6 +73,7 @@ export function ReadingProgress() {
         transform: 'scaleX(0)',
         willChange: 'transform',
       }}
-    />
+    />,
+    document.body
   )
 }

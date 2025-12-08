@@ -474,3 +474,20 @@ table {
   );
   margin: 2rem 0;
 }
+
+/* Navbar scroll enhancements */
+.nav-container {
+  transition: background-color 0.3s ease, backdrop-filter 0.3s ease, border-radius 0.3s ease;
+  border-radius: 0;
+}
+
+.nav-scrolled {
+  background-color: color-mix(in srgb, var(--gruvbox-bg0) 80%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 0.5rem;
+  margin-left: -0.5rem;
+  margin-right: -0.5rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}

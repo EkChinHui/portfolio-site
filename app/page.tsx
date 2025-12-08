@@ -19,8 +19,7 @@ export default function Page() {
           >
             Toppan Ecquaria
           </a>
-          , where I've grown our AI team from a solo engineer to 16 engineers across
-          Singapore and regional offices. My work focuses on translating cutting-edge
+          , where my work focuses on translating cutting-edge
           AI research into production systems for enterprise and government clients.
         </p>
       </FadeIn>
@@ -41,8 +40,7 @@ export default function Page() {
         <p className="mb-8" style={{ color: 'var(--gruvbox-fg0)' }}>
           I hold a Bachelor's in Computer Science from the National University of
           Singapore, specializing in Artificial Intelligence. Outside of work, I
-          explore emerging AI paradigms and contribute to responsible AI deployment
-          frameworks.
+          enjoy brewing coffee, tending to my plants, and listening to vinyl.
         </p>
       </FadeIn>
 

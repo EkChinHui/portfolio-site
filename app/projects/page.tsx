@@ -1,9 +1,7 @@
-import type { Metadata } from 'next'
+'use client'
 
-export const metadata: Metadata = {
-  title: 'Projects',
-  description: 'Notable projects in AI, machine learning, and software development.',
-}
+import { useEffect, useRef } from 'react'
+import gsap from 'gsap'
 
 type Project = {
   title: string
@@ -14,6 +12,16 @@ type Project = {
 }
 
 const projects: Project[] = [
+  {
+    title: 'Vinyl Roulette',
+    description:
+      'A handcrafted virtual turntable that randomly selects albums from your Discogs collection. Built with HTML5 Canvas featuring realistic vinyl grooves, an animated tonearm, and tactile 3D controls.',
+    tags: ['React', 'TypeScript', 'Canvas', 'Discogs API'],
+    links: [
+      { type: 'demo', url: 'https://ekchinhui.github.io/vinyl-roulette/' },
+      { type: 'github', url: 'https://github.com/EkChinHui/vinyl-roulette' },
+    ],
+  },
   {
     title: 'S1 Helper',
     description:
@@ -36,8 +44,8 @@ const projects: Project[] = [
   {
     title: 'The Social Census',
     description:
-      'Q&A mobile app prototype promoting diversity and inclusion dialogue among youth in Singapore.',
-    tags: ['React Native', 'Mobile', 'Social Impact'],
+      'Q&A web app prototype promoting diversity and inclusion dialogue among youth in Singapore.',
+    tags: ['React', 'Web', 'Social Impact'],
     highlight: '2nd Place, NUS Hack for Good 2021',
     links: [
       { type: 'github', url: 'https://github.com/wenhaogoh/hack4good2021' },
@@ -139,13 +147,16 @@ function LinkIcon({ type }: { type: 'github' | 'demo' | 'youtube' | 'article' })
   }
 }
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({ project, index }: { project: Project; index: number }) {
   return (
     <div
       className="project-card p-4 rounded-lg mb-4"
+      data-project-index={index}
       style={{
         backgroundColor: 'var(--gruvbox-bg1)',
         border: '1px solid var(--gruvbox-bg3)',
+        opacity: 0,
+        transform: 'translateY(30px)',
       }}
     >
       <div className="flex justify-between items-start mb-2">
@@ -200,16 +211,75 @@ function ProjectCard({ project }: { project: Project }) {
 }
 
 export default function Projects() {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLHeadingElement>(null)
+  const descRef = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // Animate header
+      gsap.fromTo(
+        headerRef.current,
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }
+      )
+
+      // Animate description
+      gsap.fromTo(
+        descRef.current,
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', delay: 0.1 }
+      )
+
+      // Animate project cards with stagger
+      const cards = containerRef.current?.querySelectorAll('.project-card')
+      if (cards) {
+        gsap.fromTo(
+          cards,
+          {
+            opacity: 0,
+            y: 30,
+            scale: 0.98,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.6,
+            ease: 'power3.out',
+            stagger: {
+              amount: 0.4,
+              from: 'start',
+            },
+            delay: 0.2,
+          }
+        )
+      }
+    }, containerRef)
+
+    return () => ctx.revert()
+  }, [])
+
   return (
-    <section>
-      <h1 className="mb-8 text-2xl font-semibold tracking-tighter">Projects</h1>
-      <p className="mb-6" style={{ color: 'var(--gruvbox-fg0)' }}>
+    <section ref={containerRef}>
+      <h1
+        ref={headerRef}
+        className="mb-8 text-2xl font-semibold tracking-tighter"
+        style={{ opacity: 0 }}
+      >
+        Projects
+      </h1>
+      <p
+        ref={descRef}
+        className="mb-6"
+        style={{ color: 'var(--gruvbox-fg0)', opacity: 0 }}
+      >
         A selection of personal and hackathon projects exploring AI, data processing,
         and full-stack development.
       </p>
       <div>
-        {projects.map((project) => (
-          <ProjectCard key={project.title} project={project} />
+        {projects.map((project, index) => (
+          <ProjectCard key={project.title} project={project} index={index} />
         ))}
       </div>
     </section>
