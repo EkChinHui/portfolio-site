@@ -26,27 +26,49 @@ function QuickStats() {
   const stats = [
     { value: '☕', label: 'Coffee Lover' },
     { value: '🪴', label: 'Plant Parent' },
-    { value: '🎵', label: 'Vinyl Collector' },
+    { value: '🎵', label: 'Vinyl Collector', href: 'https://ekchinhui.github.io/vinyl-roulette/doublechins' },
   ]
 
   return (
     <div className="flex gap-6 md:gap-8">
-      {stats.map((stat) => (
-        <div key={stat.label} className="stat-item text-center">
-          <div
-            className="text-2xl md:text-3xl font-bold"
-            style={{ color: 'var(--gruvbox-orange)' }}
-          >
-            {stat.value}
+      {stats.map((stat) => {
+        const content = (
+          <>
+            <div
+              className="text-2xl md:text-3xl font-bold"
+              style={{ color: 'var(--gruvbox-orange)' }}
+            >
+              {stat.value}
+            </div>
+            <div
+              className="text-xs md:text-sm"
+              style={{ color: 'var(--gruvbox-grey1)' }}
+            >
+              {stat.label}
+            </div>
+          </>
+        )
+
+        if (stat.href) {
+          return (
+            <a
+              key={stat.label}
+              href={stat.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="stat-item text-center transition-transform hover:scale-110"
+            >
+              {content}
+            </a>
+          )
+        }
+
+        return (
+          <div key={stat.label} className="stat-item text-center">
+            {content}
           </div>
-          <div
-            className="text-xs md:text-sm"
-            style={{ color: 'var(--gruvbox-grey1)' }}
-          >
-            {stat.label}
-          </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
