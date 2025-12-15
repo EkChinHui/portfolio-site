@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation'
-import { CustomMDX } from 'app/components/mdx'
-import { formatDate, getBlogPosts, getReadingTime } from 'app/blog/utils'
+import { formatDate, getBlogPosts, getPostBySlug, getReadingTime } from 'app/blog/utils'
 import { baseUrl } from 'app/sitemap'
 import { ReadingProgress } from 'app/components/reading-progress'
 
@@ -12,8 +11,10 @@ export async function generateStaticParams() {
   }))
 }
 
-export async function generateMetadata(props) {
-  const params = await props.params;
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>
+}) {
+  const params = await props.params
   let post = getBlogPosts().find((post) => post.slug === params.slug)
   if (!post) {
     return
@@ -53,15 +54,18 @@ export async function generateMetadata(props) {
   }
 }
 
-export default async function Blog(props) {
-  const params = await props.params;
-  let post = getBlogPosts().find((post) => post.slug === params.slug)
+export default async function Blog(props: {
+  params: Promise<{ slug: string }>
+}) {
+  const params = await props.params
+  const post = await getPostBySlug(params.slug)
 
   if (!post) {
     notFound()
   }
 
-  const readingTime = getReadingTime(post.content)
+  const { metadata, slug, Content } = post
+  const readingTime = getReadingTime(slug)
 
   return (
     <section>
@@ -73,14 +77,14 @@ export default async function Blog(props) {
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'BlogPosting',
-            headline: post.metadata.title,
-            datePublished: post.metadata.publishedAt,
-            dateModified: post.metadata.publishedAt,
-            description: post.metadata.summary,
-            image: post.metadata.image
-              ? `${baseUrl}${post.metadata.image}`
-              : `/og?title=${encodeURIComponent(post.metadata.title)}`,
-            url: `${baseUrl}/blog/${post.slug}`,
+            headline: metadata.title,
+            datePublished: metadata.publishedAt,
+            dateModified: metadata.publishedAt,
+            description: metadata.summary,
+            image: metadata.image
+              ? `${baseUrl}${metadata.image}`
+              : `/og?title=${encodeURIComponent(metadata.title)}`,
+            url: `${baseUrl}/blog/${slug}`,
             author: {
               '@type': 'Person',
               name: 'Ek Chin Hui',
@@ -89,18 +93,18 @@ export default async function Blog(props) {
         }}
       />
       <h1 className="title font-semibold text-2xl tracking-tighter">
-        {post.metadata.title}
+        {metadata.title}
       </h1>
       <div className="flex justify-between items-center mt-2 mb-8 text-sm">
         <p style={{ color: 'var(--gruvbox-grey1)' }}>
-          {formatDate(post.metadata.publishedAt)}
+          {formatDate(metadata.publishedAt)}
         </p>
         <p style={{ color: 'var(--gruvbox-grey1)' }}>
           {readingTime}
         </p>
       </div>
       <article className="prose">
-        <CustomMDX source={post.content} />
+        <Content />
       </article>
     </section>
   )

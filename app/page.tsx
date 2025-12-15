@@ -9,7 +9,7 @@ export default function Page() {
       <Hero />
 
       <FadeIn delay={200}>
-        <div className="flex flex-col-reverse md:flex-row gap-6 md:gap-8 mb-6">
+        <div className="flex flex-col-reverse md:flex-row gap-6 md:gap-8 mb-4">
           <div>
             <p className="mb-4" style={{ color: 'var(--gruvbox-fg0)' }}>
               I lead AI engineering at{' '}
@@ -25,6 +25,15 @@ export default function Page() {
               , where my work focuses on translating cutting-edge
               AI research into production systems for enterprise and government clients.
             </p>
+            <p style={{ color: 'var(--gruvbox-fg0)' }}>
+              I specialize in{' '}
+              <span className="skill-tag inline-block px-2 py-0.5 rounded text-sm" style={{ backgroundColor: 'var(--gruvbox-bg1)', color: 'var(--gruvbox-aqua)' }}>generative AI</span>,{' '}
+              <span className="skill-tag inline-block px-2 py-0.5 rounded text-sm" style={{ backgroundColor: 'var(--gruvbox-bg1)', color: 'var(--gruvbox-aqua)' }}>multi-agent systems</span>,{' '}
+              <span className="skill-tag inline-block px-2 py-0.5 rounded text-sm" style={{ backgroundColor: 'var(--gruvbox-bg1)', color: 'var(--gruvbox-aqua)' }}>RAG architectures</span>, and{' '}
+              <span className="skill-tag inline-block px-2 py-0.5 rounded text-sm" style={{ backgroundColor: 'var(--gruvbox-bg1)', color: 'var(--gruvbox-aqua)' }}>computer vision</span>.
+              I'm particularly interested in efficient model training, AI governance,
+              and agent coordination strategies for complex distributed systems.
+            </p>
           </div>
           <div className="flex-shrink-0 flex justify-center md:justify-end">
             <DitheredImage
@@ -36,18 +45,6 @@ export default function Page() {
             />
           </div>
         </div>
-      </FadeIn>
-
-      <FadeIn delay={300}>
-        <p className="mb-4" style={{ color: 'var(--gruvbox-fg0)' }}>
-          I specialize in{' '}
-          <span className="skill-tag inline-block px-2 py-0.5 rounded text-sm" style={{ backgroundColor: 'var(--gruvbox-bg1)', color: 'var(--gruvbox-aqua)' }}>generative AI</span>,{' '}
-          <span className="skill-tag inline-block px-2 py-0.5 rounded text-sm" style={{ backgroundColor: 'var(--gruvbox-bg1)', color: 'var(--gruvbox-aqua)' }}>multi-agent systems</span>,{' '}
-          <span className="skill-tag inline-block px-2 py-0.5 rounded text-sm" style={{ backgroundColor: 'var(--gruvbox-bg1)', color: 'var(--gruvbox-aqua)' }}>RAG architectures</span>, and{' '}
-          <span className="skill-tag inline-block px-2 py-0.5 rounded text-sm" style={{ backgroundColor: 'var(--gruvbox-bg1)', color: 'var(--gruvbox-aqua)' }}>computer vision</span>.
-          I'm particularly interested in efficient model training, AI governance,
-          and agent coordination strategies for complex distributed systems.
-        </p>
       </FadeIn>
 
       <FadeIn delay={400}>

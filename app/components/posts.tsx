@@ -38,7 +38,7 @@ export function BlogPosts() {
                 className="tabular-nums shrink-0 md:ml-auto"
                 style={{ color: 'var(--gruvbox-grey1)' }}
               >
-                {getReadingTime(post.content)}
+                {getReadingTime(post.slug)}
               </p>
             </div>
           </Link>
