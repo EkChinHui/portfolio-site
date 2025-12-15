@@ -1,6 +1,7 @@
 import { BlogPosts } from 'app/components/posts'
 import { FadeIn } from 'app/components/fade-in'
 import { Hero } from 'app/components/hero'
+import { DitheredImage } from 'app/components/dithered-image'
 
 export default function Page() {
   return (
@@ -8,20 +9,33 @@ export default function Page() {
       <Hero />
 
       <FadeIn delay={200}>
-        <p className="mb-4" style={{ color: 'var(--gruvbox-fg0)' }}>
-          I lead AI engineering at{' '}
-          <a
-            href="https://www.ecquaria.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link-glow underline transition-all"
-            style={{ textDecorationColor: 'var(--gruvbox-grey1)' }}
-          >
-            Toppan Ecquaria
-          </a>
-          , where my work focuses on translating cutting-edge
-          AI research into production systems for enterprise and government clients.
-        </p>
+        <div className="flex flex-col-reverse md:flex-row gap-6 md:gap-8 mb-6">
+          <div>
+            <p className="mb-4" style={{ color: 'var(--gruvbox-fg0)' }}>
+              I lead AI engineering at{' '}
+              <a
+                href="https://www.ecquaria.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-glow underline transition-all"
+                style={{ textDecorationColor: 'var(--gruvbox-grey1)' }}
+              >
+                Toppan Ecquaria
+              </a>
+              , where my work focuses on translating cutting-edge
+              AI research into production systems for enterprise and government clients.
+            </p>
+          </div>
+          <div className="flex-shrink-0 flex justify-center md:justify-end">
+            <DitheredImage
+              src="/profile.jpg"
+              alt="Ek Chin Hui"
+              width={180}
+              height={180}
+              className="rounded-full"
+            />
+          </div>
+        </div>
       </FadeIn>
 
       <FadeIn delay={300}>

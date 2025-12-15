@@ -2,6 +2,10 @@
 
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+// Register ScrollTrigger
+gsap.registerPlugin(ScrollTrigger)
 
 type Project = {
   title: string
@@ -217,44 +221,68 @@ export default function Projects() {
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      // Animate header
+      // Animate header with ScrollTrigger
       gsap.fromTo(
         headerRef.current,
         { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: headerRef.current,
+            start: 'top 90%',
+            toggleActions: 'play none none none',
+          },
+        }
       )
 
-      // Animate description
+      // Animate description with ScrollTrigger
       gsap.fromTo(
         descRef.current,
         { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', delay: 0.1 }
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: descRef.current,
+            start: 'top 90%',
+            toggleActions: 'play none none none',
+          },
+        }
       )
 
-      // Animate project cards with stagger
-      const cards = containerRef.current?.querySelectorAll('.project-card')
-      if (cards) {
-        gsap.fromTo(
-          cards,
-          {
-            opacity: 0,
-            y: 30,
-            scale: 0.98,
-          },
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.6,
-            ease: 'power3.out',
-            stagger: {
-              amount: 0.4,
-              from: 'start',
+      // Use ScrollTrigger.batch() for efficient staggered card animations
+      // Per docs: "Groups callbacks efficiently for staggered animations"
+      ScrollTrigger.batch('.project-card', {
+        onEnter: (elements) => {
+          gsap.fromTo(
+            elements,
+            {
+              opacity: 0,
+              y: 30,
+              scale: 0.98,
             },
-            delay: 0.2,
-          }
-        )
-      }
+            {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.6,
+              ease: 'power3.out',
+              stagger: 0.1,
+              overwrite: 'auto',
+            }
+          )
+        },
+        start: 'top 85%',
+        once: true, // Only animate once per element
+      })
+
+      // Refresh ScrollTrigger after setup to ensure correct calculations
+      ScrollTrigger.refresh()
     }, containerRef)
 
     return () => ctx.revert()
