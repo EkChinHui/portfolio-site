@@ -3,8 +3,12 @@
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { TransitionLink } from './transition-link'
 import { ThemeToggle } from './theme-toggle'
+
+// Register ScrollTrigger
+gsap.registerPlugin(ScrollTrigger)
 
 const navItems = {
   '/': {
@@ -21,47 +25,55 @@ const navItems = {
 export function Navbar() {
   const pathname = usePathname()
   const navRef = useRef<HTMLElement>(null)
-  const lastScrollY = useRef(0)
-  const ticking = useRef(false)
 
   useEffect(() => {
     const nav = navRef.current
     if (!nav) return
 
-    const handleScroll = () => {
-      if (!ticking.current) {
-        requestAnimationFrame(() => {
-          const currentScrollY = window.scrollY
-          const scrollThreshold = 50
+    const ctx = gsap.context(() => {
+      // ScrollTrigger for nav shrink effect when scrolling past threshold
+      ScrollTrigger.create({
+        start: 50, // Start at 50px scroll
+        end: 'max',
+        onUpdate: (self) => {
+          const isScrolled = self.scroll() > 50
 
-          if (currentScrollY > scrollThreshold) {
-            // Scrolled down - shrink and add background
+          if (isScrolled) {
             gsap.to(nav, {
               paddingTop: '0.5rem',
               paddingBottom: '0.5rem',
               duration: 0.3,
               ease: 'power2.out',
+              overwrite: 'auto',
             })
             nav.classList.add('nav-scrolled')
           } else {
-            // At top - restore original size
             gsap.to(nav, {
               paddingTop: '0rem',
               paddingBottom: '0rem',
               duration: 0.3,
               ease: 'power2.out',
+              overwrite: 'auto',
             })
             nav.classList.remove('nav-scrolled')
           }
+        },
+      })
 
-          // Hide/show based on scroll direction
-          if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
-            // Scrolling down - hide navbar
+      // Separate ScrollTrigger for hide/show based on scroll direction
+      ScrollTrigger.create({
+        start: 100, // Start tracking direction after 100px
+        end: 'max',
+        onUpdate: (self) => {
+          // direction: 1 = scrolling down, -1 = scrolling up
+          if (self.direction === 1 && self.scroll() > 100) {
+            // Scrolling down - partially hide navbar
             gsap.to(nav, {
               y: -10,
               opacity: 0.7,
               duration: 0.3,
               ease: 'power2.out',
+              overwrite: 'auto',
             })
           } else {
             // Scrolling up - show navbar
@@ -70,18 +82,14 @@ export function Navbar() {
               opacity: 1,
               duration: 0.3,
               ease: 'power2.out',
+              overwrite: 'auto',
             })
           }
+        },
+      })
+    })
 
-          lastScrollY.current = currentScrollY
-          ticking.current = false
-        })
-        ticking.current = true
-      }
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    return () => ctx.revert()
   }, [])
 
   return (

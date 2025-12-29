@@ -491,3 +491,25 @@ table {
   padding-left: 0.5rem;
   padding-right: 0.5rem;
 }
+
+/* Hero section with dithered background */
+.hero-section {
+  position: relative;
+}
+
+.hero-content {
+  /* Semi-transparent backdrop for text readability */
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gruvbox-bg0) 85%, transparent) 0%,
+    color-mix(in srgb, var(--gruvbox-bg0) 70%, transparent) 50%,
+    color-mix(in srgb, var(--gruvbox-bg0) 50%, transparent) 100%
+  );
+}
+
+.hero-text {
+  /* Text shadow for contrast against dithered background */
+  text-shadow:
+    0 1px 2px color-mix(in srgb, var(--gruvbox-bg0) 50%, transparent),
+    0 2px 4px color-mix(in srgb, var(--gruvbox-bg0) 30%, transparent);
+}
