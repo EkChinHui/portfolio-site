@@ -54,32 +54,14 @@ export function getTile(pattern: DitherPattern): Float32Array {
   return TILES[pattern] ?? TILES.bayer
 }
 
-// --- Shared pattern choice, kept in localStorage so every dithered element agrees
+// --- Shared pattern choice (fixed to bayer; the change event is kept for the components that listen)
 
-const STORAGE_KEY = 'dither-pattern'
 const CHANGE_EVENT = 'dither-pattern-change'
 
-function isPattern(value: unknown): value is DitherPattern {
-  return value === 'bayer' || value === 'halftone' || value === 'lines'
-}
-
+// The site ships with bayer only. The other patterns stay available in code
+// but a choice saved by the old switcher is ignored.
 export function getPattern(): DitherPattern {
-  if (typeof window === 'undefined') return 'bayer'
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    return isPattern(stored) ? stored : 'bayer'
-  } catch {
-    return 'bayer'
-  }
-}
-
-export function setPattern(pattern: DitherPattern) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, pattern)
-  } catch {
-    // Storage can be unavailable (private mode); the event still updates this page
-  }
-  window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: pattern }))
+  return 'bayer'
 }
 
 export function subscribePattern(callback: () => void): () => void {

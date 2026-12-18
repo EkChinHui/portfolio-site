@@ -853,29 +853,3 @@ table {
     0 2px 4px color-mix(in srgb, var(--gruvbox-bg0) 30%, transparent);
 }
 
-/* Dither pattern switcher in the hero */
-.dither-switcher {
-  background-color: color-mix(in srgb, var(--gruvbox-bg0) 80%, transparent);
-  border: 1px solid var(--gruvbox-bg3);
-  backdrop-filter: blur(4px);
-}
-
-.dither-opt {
-  transition:
-    color var(--dur-snap) var(--ease-snap),
-    background-color var(--dur-snap) var(--ease-snap),
-    transform var(--dur-snap) var(--ease-pop);
-}
-
-.dither-opt:active {
-  transform: scale(0.9);
-  transition-duration: 60ms;
-}
-
-.dither-switcher button:hover {
-  color: var(--gruvbox-orange);
-}
-
-.dither-switcher button[aria-pressed='true']:hover {
-  color: var(--gruvbox-bg0);
-}

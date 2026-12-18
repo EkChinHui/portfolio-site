@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { AnimatedTitle } from './animated-title'
-import { DitherSwitcher } from './dither/dither-switcher'
 import { prefersReducedMotion } from './dither/core'
 
 // Set to the public CV's path (in /public) to show the download button
@@ -136,9 +135,8 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Dither controls: pick a pattern; the lava behind the page reacts to the mouse and clicks */}
+        {/* Hint: the lava behind the page reacts to the mouse and clicks */}
         <div className="absolute bottom-6 left-6 md:left-auto md:right-10 z-20 flex flex-col items-start md:items-end gap-1">
-          <DitherSwitcher />
           <span className="font-mono text-xs hero-text" style={{ color: 'var(--gruvbox-grey2)' }}>
             move to stir · click to heat the wax
           </span>
