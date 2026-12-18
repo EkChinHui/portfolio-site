@@ -120,10 +120,7 @@ export function Hero() {
         style={{ willChange: 'transform' }}
       >
         {/* Dithered background */}
-        <DitheredBackground
-          imageSrc="/hero-image.jpg"
-          className="absolute inset-0 -z-10"
-        />
+        <DitheredBackground className="absolute inset-0 -z-10" />
 
         {/* Content overlay */}
         <div
@@ -146,7 +143,7 @@ export function Hero() {
         <div className="absolute bottom-6 left-6 md:left-auto md:right-10 z-20 flex flex-col items-start md:items-end gap-1">
           <DitherSwitcher />
           <span className="font-mono text-xs hero-text" style={{ color: 'var(--gruvbox-grey2)' }}>
-            move to sharpen · click to ripple
+            move to stir · click to ripple
           </span>
         </div>
       </div>

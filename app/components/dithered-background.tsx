@@ -1,24 +1,72 @@
 'use client'
 
-import { useEffect, useRef, useCallback } from 'react'
-import { getPattern, getTile, subscribePattern } from './dither/core'
+import { useEffect, useRef } from 'react'
+import {
+  getPattern,
+  getTile,
+  subscribePattern,
+  readVars,
+  onThemeChange,
+  prefersReducedMotion,
+  smoothstep,
+  type RGB,
+} from './dither/core'
 
 interface DitheredBackgroundProps {
-  imageSrc: string
   className?: string
 }
 
-// Configuration
-const INFLUENCE_RADIUS = 100 // Pixels around cursor where dithering changes
-const RESOLUTION_SCALE = 0.5 // Lower resolution for better performance
-const TARGET_FPS = 24 // Reduced FPS
-const FRAME_INTERVAL = 1000 / TARGET_FPS
-const TRAIL_LENGTH = 8 // Fewer trail points
-const TRAIL_FADE = 0.9 // Faster fade
-const RIPPLE_DURATION = 1400 // ms for a click ripple to fade
-const RIPPLE_MAX_RADIUS = 900 // Pixels a ripple travels
-const RIPPLE_WIDTH = 40 // Pixels of clear band in a ripple
+// A dithered lava lamp, drawn from code: no image to download, so it shows at once on phones.
+// Wax blobs are metaballs; their field is shaded like a 3D surface, then ordered-dithered
+// into the site's palette with the pattern chosen in the switcher.
+
+const PIXEL = 3 // CSS pixels per dither pixel
+const MAX_CANVAS_WIDTH = 480 // Wide screens get bigger dither pixels instead of more work
+const DESKTOP_FPS = 24
+const MOBILE_FPS = 24
+const DESKTOP_BLOBS = 7
+const MOBILE_BLOBS = 6
+const CURSOR_RADIUS = 70 // CSS pixels: the cursor is a blob of its own that the wax merges with
+const RIPPLE_DURATION = 1400 // ms
+const RIPPLE_MAX_RADIUS = 900 // CSS pixels a ripple travels
+const RIPPLE_WIDTH = 50 // CSS pixels
 const MAX_RIPPLES = 4
+const KICK_RADIUS = 320 // CSS pixels around a click that pushes wax away
+const KICK_STRENGTH = 260
+
+// Light from the upper left, viewer straight on
+const LIGHT = normalize3(-0.45, -0.65, 0.62)
+const HALF = normalize3(LIGHT[0], LIGHT[1], LIGHT[2] + 1)
+
+function normalize3(x: number, y: number, z: number): [number, number, number] {
+  const len = Math.hypot(x, y, z) || 1
+  return [x / len, y / len, z / len]
+}
+
+function luminance([r, g, b]: RGB): number {
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+// Deterministic pseudo-random so every visit starts with the same calm layout
+function seeded(i: number, salt: number): number {
+  const s = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
+  return s - Math.floor(s)
+}
+
+interface Blob {
+  bx: number // base x, fraction of width
+  sway: number // horizontal sway, fraction of width
+  rise: number // vertical travel speed (radians per second)
+  swaySpeed: number
+  phase: number
+  phase2: number
+  size: number // fraction of the blob scale (see blobScale)
+  // Offset from a click push, springing back to zero
+  ox: number
+  oy: number
+  vx: number
+  vy: number
+}
 
 interface Ripple {
   x: number
@@ -26,535 +74,363 @@ interface Ripple {
   start: number
 }
 
-interface TrailPoint {
-  x: number
-  y: number
-  age: number
-}
-
-// Parse hex color to RGB
-function hexToRgb(hex: string): [number, number, number] {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim())
-  return result
-    ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
-    : [0, 0, 0]
-}
-
-// Color distance in RGB space (simple Euclidean)
-function colorDistance(
-  r1: number, g1: number, b1: number,
-  r2: number, g2: number, b2: number
-): number {
-  return Math.sqrt(
-    (r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2
-  )
-}
-
-// Smoothstep for natural falloff
-function smoothstep(t: number): number {
-  t = Math.max(0, Math.min(1, t))
-  return t * t * (3 - 2 * t)
-}
-
-export function DitheredBackground({ imageSrc, className = '' }: DitheredBackgroundProps) {
+export function DitheredBackground({ className = '' }: DitheredBackgroundProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const sourceCanvasRef = useRef<HTMLCanvasElement>(null)
-  const mouseRef = useRef({ x: -1000, y: -1000 })
-  const lastMouseRef = useRef({ x: -1000, y: -1000 })
-  const trailRef = useRef<TrailPoint[]>([])
-  const paletteRef = useRef<[number, number, number][]>([])
-  const imageLoadedRef = useRef(false)
-  const lastFrameTimeRef = useRef(0)
-  const rafIdRef = useRef<number>(undefined)
-  const isMobileRef = useRef(false)
-  const ambientTimeRef = useRef(0)
-  const needsRenderRef = useRef(true) // Dirty flag - only render when needed
-  const sourceDataRef = useRef<ImageData | null>(null) // Cache source data
-  const tileRef = useRef<Float32Array>(getTile('bayer')) // Current dither threshold tile
-  const ripplesRef = useRef<Ripple[]>([])
 
-  // Get Gruvbox palette from CSS variables
-  const updatePalette = useCallback(() => {
-    if (typeof window === 'undefined') return
-
-    const style = getComputedStyle(document.documentElement)
-    // Expanded palette with full color range for better dithering
-    // Includes darks, mids, and brights to represent full tonal range
-    const colors = [
-      // Backgrounds (darks)
-      style.getPropertyValue('--gruvbox-bg0'),
-      style.getPropertyValue('--gruvbox-bg3'),
-      // Midtones
-      style.getPropertyValue('--gruvbox-grey0'),
-      style.getPropertyValue('--gruvbox-grey1'),
-      style.getPropertyValue('--gruvbox-grey2'),
-      // Foregrounds (lights)
-      style.getPropertyValue('--gruvbox-fg0'),
-      style.getPropertyValue('--gruvbox-fg1'),
-      // Accent colors for color variety
-      style.getPropertyValue('--gruvbox-orange'),
-      style.getPropertyValue('--gruvbox-yellow'),
-      style.getPropertyValue('--gruvbox-green'),
-      style.getPropertyValue('--gruvbox-aqua'),
-      style.getPropertyValue('--gruvbox-blue'),
-    ].filter(c => c.trim())
-
-    paletteRef.current = colors.map(hexToRgb)
-  }, [])
-
-  // Find nearest palette color
-  const quantizeColor = useCallback((r: number, g: number, b: number): [number, number, number] => {
-    const palette = paletteRef.current
-    if (palette.length === 0) return [r, g, b]
-
-    let nearestIdx = 0
-    let minDist = Infinity
-
-    for (let i = 0; i < palette.length; i++) {
-      const dist = colorDistance(r, g, b, palette[i][0], palette[i][1], palette[i][2])
-      if (dist < minDist) {
-        minDist = dist
-        nearestIdx = i
-      }
-    }
-
-    return palette[nearestIdx]
-  }, [])
-
-  // Pre-computed color lookup table for performance
-  const colorLUTRef = useRef<Map<number, [[number, number, number], [number, number, number], number]>>(new Map())
-
-  // Build color LUT when palette changes (quantize to 32 levels per channel)
-  const buildColorLUT = useCallback(() => {
-    const palette = paletteRef.current
-    if (palette.length < 2) return
-
-    colorLUTRef.current.clear()
-    const step = 8 // 256/32 = 8, so we sample every 8th value
-
-    for (let r = 0; r < 256; r += step) {
-      for (let g = 0; g < 256; g += step) {
-        for (let b = 0; b < 256; b += step) {
-          // Find two nearest colors without allocation
-          let minDist1 = Infinity, minDist2 = Infinity
-          let idx1 = 0, idx2 = 1
-
-          for (let i = 0; i < palette.length; i++) {
-            const dr = r - palette[i][0]
-            const dg = g - palette[i][1]
-            const db = b - palette[i][2]
-            const dist = dr * dr + dg * dg + db * db // Skip sqrt for comparison
-
-            if (dist < minDist1) {
-              minDist2 = minDist1
-              idx2 = idx1
-              minDist1 = dist
-              idx1 = i
-            } else if (dist < minDist2) {
-              minDist2 = dist
-              idx2 = i
-            }
-          }
-
-          const totalDist = Math.sqrt(minDist1) + Math.sqrt(minDist2)
-          const ratio = totalDist > 0 ? Math.sqrt(minDist1) / totalDist : 0
-
-          // Pack RGB into single key
-          const key = (r << 16) | (g << 8) | b
-          colorLUTRef.current.set(key, [palette[idx1], palette[idx2], ratio])
-        }
-      }
-    }
-  }, [])
-
-  // Fast LUT lookup with quantization
-  const findTwoNearestColors = useCallback((r: number, g: number, b: number): [[number, number, number], [number, number, number], number] => {
-    // Quantize to LUT resolution
-    const qr = (r >> 3) << 3
-    const qg = (g >> 3) << 3
-    const qb = (b >> 3) << 3
-    const key = (qr << 16) | (qg << 8) | qb
-
-    const cached = colorLUTRef.current.get(key)
-    if (cached) return cached
-
-    // Fallback (shouldn't happen if LUT is built)
-    const palette = paletteRef.current
-    if (palette.length < 2) return [[r, g, b], [r, g, b], 0]
-    return [palette[0], palette[1], 0.5]
-  }, [])
-
-  // Main render function
-  const render = useCallback((timestamp: number) => {
-    // Frame rate limiting
-    if (timestamp - lastFrameTimeRef.current < FRAME_INTERVAL) {
-      rafIdRef.current = requestAnimationFrame(render)
-      return
-    }
-    lastFrameTimeRef.current = timestamp
-
-    const canvas = canvasRef.current
-    const sourceCanvas = sourceCanvasRef.current
-    if (!canvas || !sourceCanvas || !imageLoadedRef.current) {
-      rafIdRef.current = requestAnimationFrame(render)
-      return
-    }
-
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })
-    const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true })
-    if (!ctx || !sourceCtx) {
-      rafIdRef.current = requestAnimationFrame(render)
-      return
-    }
-
-    const width = canvas.width
-    const height = canvas.height
-
-    // Mobile ambient animation
-    if (isMobileRef.current) {
-      ambientTimeRef.current += 0.01
-      const t = ambientTimeRef.current
-      // Figure-8 pattern
-      mouseRef.current = {
-        x: (width / RESOLUTION_SCALE) / 2 + Math.sin(t) * (width / RESOLUTION_SCALE) * 0.3,
-        y: (height / RESOLUTION_SCALE) / 2 + Math.sin(t * 2) * (height / RESOLUTION_SCALE) * 0.15
-      }
-      needsRenderRef.current = true
-    }
-
-    // Check if mouse moved
-    const currentMouse = mouseRef.current
-    const mouseMoved = Math.abs(currentMouse.x - lastMouseRef.current.x) > 2 ||
-                       Math.abs(currentMouse.y - lastMouseRef.current.y) > 2
-    if (mouseMoved) {
-      needsRenderRef.current = true
-      lastMouseRef.current = { ...currentMouse }
-    }
-
-    // Update trail - add current mouse position
-    if (currentMouse.x > -500 && currentMouse.y > -500) {
-      // Only add point if mouse moved significantly
-      const lastPoint = trailRef.current[0]
-      if (!lastPoint ||
-          Math.abs(lastPoint.x - currentMouse.x) > 5 ||
-          Math.abs(lastPoint.y - currentMouse.y) > 5) {
-        trailRef.current.unshift({ x: currentMouse.x, y: currentMouse.y, age: 1 })
-        needsRenderRef.current = true
-      }
-    }
-
-    // Age and prune trail points
-    const hadTrail = trailRef.current.length > 0
-    trailRef.current = trailRef.current
-      .map(p => ({ ...p, age: p.age * TRAIL_FADE }))
-      .filter(p => p.age > 0.05)
-      .slice(0, TRAIL_LENGTH)
-
-    // Need to render if trail is fading
-    if (hadTrail && trailRef.current.length > 0) {
-      needsRenderRef.current = true
-    }
-
-    // Drop finished click ripples; keep rendering while any are moving
-    ripplesRef.current = ripplesRef.current.filter((rp) => timestamp - rp.start < RIPPLE_DURATION)
-    const ripples = ripplesRef.current
-    if (ripples.length > 0) {
-      needsRenderRef.current = true
-    }
-
-    // Skip rendering if nothing changed (after initial render)
-    if (!needsRenderRef.current) {
-      rafIdRef.current = requestAnimationFrame(render)
-      return
-    }
-    needsRenderRef.current = false
-
-    // Cache source image data (only read once)
-    if (!sourceDataRef.current) {
-      sourceDataRef.current = sourceCtx.getImageData(0, 0, width, height)
-    }
-    const sourceData = sourceDataRef.current
-    const outputData = ctx.createImageData(width, height)
-
-    const scaledRadius = INFLUENCE_RADIUS * RESOLUTION_SCALE
-    const trail = trailRef.current
-    const tile = tileRef.current
-
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const idx = (y * width + x) * 4
-
-        const r = sourceData.data[idx]
-        const g = sourceData.data[idx + 1]
-        const b = sourceData.data[idx + 2]
-
-        // Calculate minimum density from all trail points (including current mouse)
-        let minDensity = 1 // Start fully dithered
-
-        // Check current mouse position
-        const mouseX = currentMouse.x * RESOLUTION_SCALE
-        const mouseY = currentMouse.y * RESOLUTION_SCALE
-        const mouseDx = x - mouseX
-        const mouseDy = y - mouseY
-        const mouseDist = Math.sqrt(mouseDx * mouseDx + mouseDy * mouseDy)
-        minDensity = Math.min(minDensity, smoothstep(mouseDist / scaledRadius))
-
-        // Check trail points
-        for (const point of trail) {
-          const px = point.x * RESOLUTION_SCALE
-          const py = point.y * RESOLUTION_SCALE
-          const dx = x - px
-          const dy = y - py
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          // Trail points have smaller radius based on age
-          const trailRadius = scaledRadius * point.age
-          const density = smoothstep(dist / trailRadius)
-          // Use the age to blend - older points have less effect
-          const agedDensity = density + (1 - density) * (1 - point.age)
-          minDensity = Math.min(minDensity, agedDensity)
-        }
-
-        // Click ripples: an expanding ring of clear pixels
-        for (const rp of ripples) {
-          const elapsed = (timestamp - rp.start) / RIPPLE_DURATION
-          const ringRadius = elapsed * RIPPLE_MAX_RADIUS * RESOLUTION_SCALE
-          const rdx = x - rp.x * RESOLUTION_SCALE
-          const rdy = y - rp.y * RESOLUTION_SCALE
-          const ringDist = Math.abs(Math.sqrt(rdx * rdx + rdy * rdy) - ringRadius)
-          const ringDensity = smoothstep(ringDist / (RIPPLE_WIDTH * RESOLUTION_SCALE))
-          minDensity = Math.min(minDensity, ringDensity + (1 - ringDensity) * elapsed)
-        }
-
-        // Threshold from the chosen dither pattern
-        const bayerThreshold = tile[((y & 7) << 3) | (x & 7)]
-
-        // Find two nearest palette colors
-        const [color1, color2, ratio] = findTwoNearestColors(r, g, b)
-
-        // Dithering decision using minimum density from cursor + trail
-        const effectiveThreshold = bayerThreshold * minDensity
-        const useSecondColor = ratio > effectiveThreshold
-
-        const finalColor = useSecondColor ? color2 : color1
-
-        outputData.data[idx] = finalColor[0]
-        outputData.data[idx + 1] = finalColor[1]
-        outputData.data[idx + 2] = finalColor[2]
-        outputData.data[idx + 3] = 255
-      }
-    }
-
-    ctx.putImageData(outputData, 0, 0)
-    rafIdRef.current = requestAnimationFrame(render)
-  }, [findTwoNearestColors])
-
-  // Load image and setup canvases
   useEffect(() => {
     const container = containerRef.current
     const canvas = canvasRef.current
-    const sourceCanvas = sourceCanvasRef.current
-    if (!container || !canvas || !sourceCanvas) return
+    if (!container || !canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
 
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
+    const isMobile =
+      window.matchMedia('(hover: none)').matches ||
+      window.matchMedia('(pointer: coarse)').matches
+    const reducedMotion = prefersReducedMotion()
+    const frameInterval = 1000 / (isMobile ? MOBILE_FPS : DESKTOP_FPS)
 
-    img.onload = () => {
+    const blobCount = isMobile ? MOBILE_BLOBS : DESKTOP_BLOBS
+    const blobs: Blob[] = Array.from({ length: blobCount }, (_, i) => ({
+      bx: 0.12 + (0.76 * (i + 0.5)) / blobCount + (seeded(i, 1) - 0.5) * 0.08,
+      sway: 0.03 + seeded(i, 2) * 0.05,
+      rise: 0.18 + seeded(i, 3) * 0.22,
+      swaySpeed: 0.1 + seeded(i, 4) * 0.2,
+      phase: seeded(i, 5) * Math.PI * 2,
+      phase2: seeded(i, 6) * Math.PI * 2,
+      size: 0.065 + seeded(i, 7) * 0.045,
+      ox: 0,
+      oy: 0,
+      vx: 0,
+      vy: 0,
+    }))
+
+    // Container size in CSS pixels, and the canvas grid laid over it
+    let cssW = 1
+    let cssH = 1
+    let gridW = 1
+    let gridH = 1
+    let scale = PIXEL // CSS pixels per grid cell
+    let output: ImageData | null = null
+
+    const resize = () => {
       const rect = container.getBoundingClientRect()
-      const width = Math.floor(rect.width * RESOLUTION_SCALE)
-      const height = Math.floor(rect.height * RESOLUTION_SCALE)
+      cssW = Math.max(1, rect.width)
+      cssH = Math.max(1, rect.height)
+      scale = Math.max(PIXEL, cssW / MAX_CANVAS_WIDTH)
+      gridW = Math.max(1, Math.ceil(cssW / scale))
+      gridH = Math.max(1, Math.ceil(cssH / scale))
+      canvas.width = gridW
+      canvas.height = gridH
+      const image = ctx.createImageData(gridW, gridH)
+      const out = image.data
+      for (let i = 3; i < out.length; i += 4) out[i] = 255
+      output = image
+    }
 
-      // Setup canvases
-      canvas.width = width
-      canvas.height = height
-      sourceCanvas.width = width
-      sourceCanvas.height = height
+    // ---- Colours: a ramp for the wax and one for the liquid around it ----
+    let waxRamp = new Uint8Array(0)
+    let waxSteps = 0
+    let bgRamp = new Uint8Array(0)
+    let bgSteps = 0
 
-      // Draw source image
-      const sourceCtx = sourceCanvas.getContext('2d')
-      if (sourceCtx) {
-        sourceCtx.drawImage(img, 0, 0, width, height)
-        imageLoadedRef.current = true
-        sourceDataRef.current = null // Clear cache to force fresh read
-        needsRenderRef.current = true
+    const buildPalette = () => {
+      const [bg0, bg1, bg3, red, orange, yellow, fg1] = readVars([
+        '--gruvbox-bg0',
+        '--gruvbox-bg1',
+        '--gruvbox-bg3',
+        '--gruvbox-red',
+        '--gruvbox-orange',
+        '--gruvbox-yellow',
+        '--gruvbox-fg1',
+      ])
+      if (!bg0 || !fg1) return
+      // The highlight is whichever of the page colours is lighter, so it works in both themes
+      const highlight = luminance(bg0) > luminance(fg1) ? bg0 : fg1
+      const wax = [red, orange, yellow, highlight].filter(Boolean) as RGB[]
+      const bg = [bg0, bg1, bg3].filter(Boolean) as RGB[]
+      waxRamp = new Uint8Array(wax.flat())
+      waxSteps = wax.length - 1
+      bgRamp = new Uint8Array(bg.flat())
+      bgSteps = bg.length - 1
+    }
+
+    // ---- State ----
+    let tile = getTile(getPattern())
+    let mouse = { x: -1000, y: -1000, inside: false }
+    let cursor = { x: -1000, y: -1000, strength: 0 }
+    let ripples: Ripple[] = []
+    let rafId: number | undefined
+    let visible = true
+    let lastFrame = 0
+    let lastStep = 0
+    let time = 7 // seconds of wax motion; starts mid-flow rather than all at rest
+    let needsRender = true
+
+    // Positions and radii this frame, in grid cells
+    const px = new Float32Array(blobCount + 1)
+    const py = new Float32Array(blobCount + 1)
+    const pr2 = new Float32Array(blobCount + 1)
+
+    const step = (dt: number) => {
+      if (!reducedMotion) time += dt
+      // Click pushes spring back
+      for (const b of blobs) {
+        b.vx += (-b.ox * 2.2 - b.vx * 1.6) * dt
+        b.vy += (-b.oy * 2.2 - b.vy * 1.6) * dt
+        b.ox += b.vx * dt
+        b.oy += b.vy * dt
       }
-
-      // Start render loop
-      rafIdRef.current = requestAnimationFrame(render)
-    }
-
-    img.onerror = () => {
-      console.error('Failed to load hero image:', imageSrc)
-    }
-
-    img.src = imageSrc
-
-    return () => {
-      if (rafIdRef.current) {
-        cancelAnimationFrame(rafIdRef.current)
+      // The cursor blob eases after the pointer and swells in or out
+      const targetStrength = mouse.inside ? 1 : 0
+      cursor.strength += (targetStrength - cursor.strength) * Math.min(1, dt * 4)
+      if (mouse.inside) {
+        if (cursor.x < -500) cursor = { ...cursor, x: mouse.x, y: mouse.y }
+        const ease = Math.min(1, dt * 6)
+        cursor.x += (mouse.x - cursor.x) * ease
+        cursor.y += (mouse.y - cursor.y) * ease
       }
     }
-  }, [imageSrc, render])
 
-  // Setup palette and build LUT
-  useEffect(() => {
-    if (typeof window === 'undefined') return
+    // Blob size follows the screen, without going tiny on a tall phone
+    const blobScale = () => Math.max(Math.min(cssW, cssH), Math.max(cssW, cssH) * 0.6)
 
-    // Initial palette and LUT
-    updatePalette()
-    // Build LUT after palette is set (use setTimeout to ensure palette is ready)
-    setTimeout(() => buildColorLUT(), 0)
+    const layout = () => {
+      const short = blobScale()
+      for (let i = 0; i < blobCount; i++) {
+        const b = blobs[i]
+        // Wax rises and sinks; it swells a little near the warm bottom
+        const v = Math.sin(time * b.rise + b.phase)
+        const x = cssW * (b.bx + b.sway * Math.sin(time * b.swaySpeed + b.phase2)) + b.ox
+        const y = cssH * (0.5 + 0.4 * v) + b.oy
+        const r = short * b.size * (0.85 + 0.2 * v)
+        px[i] = x / scale
+        py[i] = y / scale
+        pr2[i] = (r / scale) * (r / scale)
+      }
+      const cr = (CURSOR_RADIUS * cursor.strength) / scale
+      px[blobCount] = cursor.x / scale
+      py[blobCount] = cursor.y / scale
+      pr2[blobCount] = cr * cr
+    }
 
-    // Watch for theme changes
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'data-theme' || mutation.attributeName === 'class') {
-          updatePalette()
-          setTimeout(() => buildColorLUT(), 0)
+    const draw = (now: number) => {
+      if (!output || waxSteps < 1 || bgSteps < 1) return
+      layout()
+      const out = output.data
+      const n = blobCount + 1
+
+      ripples = ripples.filter((rp) => now - rp.start < RIPPLE_DURATION)
+      const rings = ripples.map((rp) => {
+        const e = (now - rp.start) / RIPPLE_DURATION
+        return {
+          x: rp.x / scale,
+          y: rp.y / scale,
+          radius: (e * RIPPLE_MAX_RADIUS) / scale,
+          width: RIPPLE_WIDTH / scale,
+          fade: 1 - e,
         }
       })
+
+      for (let y = 0; y < gridH; y++) {
+        const tileRow = (y & 7) << 3
+        const warm = (y / gridH) * (y / gridH) * 0.6 // the lamp glows from the bottom
+        for (let x = 0; x < gridW; x++) {
+          // Metaball field and its gradient
+          let f = 0
+          let gx = 0
+          let gy = 0
+          for (let i = 0; i < n; i++) {
+            const r2 = pr2[i]
+            if (r2 === 0) continue
+            const dx = x - px[i]
+            const dy = y - py[i]
+            const d2 = dx * dx + dy * dy + 0.5
+            const v = r2 / d2
+            f += v
+            const g = (-2 * v) / d2
+            gx += g * dx
+            gy += g * dy
+          }
+
+          let ring = 0
+          for (let i = 0; i < rings.length; i++) {
+            const rg = rings[i]
+            const dx = x - rg.x
+            const dy = y - rg.y
+            const dist = Math.abs(Math.sqrt(dx * dx + dy * dy) - rg.radius)
+            if (dist < rg.width) ring = Math.max(ring, (1 - smoothstep(dist / rg.width)) * rg.fade)
+          }
+
+          const threshold = tile[tileRow | (x & 7)]
+          let ramp: Uint8Array
+          let level: number
+
+          if (f >= 1) {
+            // Inside the wax: shade it like a sphere. For one blob 1/f is (distance / radius)²,
+            // so the surface tilts outward by sqrt(1/f) and faces the viewer by sqrt(1 - 1/f)
+            const edge = 1 / f
+            const glen = Math.sqrt(gx * gx + gy * gy) || 1
+            const tilt = Math.sqrt(edge)
+            const ux = (-gx / glen) * tilt
+            const uy = (-gy / glen) * tilt
+            const uz = Math.sqrt(1 - edge)
+            const diffuse = Math.max(0, ux * LIGHT[0] + uy * LIGHT[1] + uz * LIGHT[2])
+            const nh = Math.max(0, ux * HALF[0] + uy * HALF[1] + uz * HALF[2])
+            const spec = Math.pow(nh, 28)
+            level = 0.1 + diffuse * 1.6 + spec * 1.4 + ring * 0.8
+            ramp = waxRamp
+            if (level > waxSteps) level = waxSteps
+          } else {
+            // Liquid: a soft halo around the wax, warmer near the bottom
+            const halo = smoothstep((f - 0.3) / 0.7)
+            level = halo * 1.5 + warm + ring * 1.4
+            ramp = bgRamp
+            if (level > bgSteps) level = bgSteps
+          }
+
+          // Ordered dither between the two nearest steps of the ramp
+          const base = Math.floor(level)
+          const frac = level - base
+          const idx = (frac > threshold ? base + 1 : base) * 3
+          const ci = Math.min(idx, ramp.length - 3)
+          const o = (y * gridW + x) * 4
+          out[o] = ramp[ci]
+          out[o + 1] = ramp[ci + 1]
+          out[o + 2] = ramp[ci + 2]
+        }
+      }
+      ctx.putImageData(output, 0, 0)
+    }
+
+    // ---- Loop: runs while on screen; with reduced motion, only on interaction ----
+    function frame(now: number) {
+      rafId = undefined
+      if (!visible) return
+      if (now - lastFrame < frameInterval) {
+        rafId = requestAnimationFrame(frame)
+        return
+      }
+      const dt = lastStep ? Math.min(0.1, (now - lastStep) / 1000) : 0
+      lastFrame = now
+      lastStep = now
+      step(dt)
+
+      const settling =
+        ripples.length > 0 ||
+        Math.abs(cursor.strength - (mouse.inside ? 1 : 0)) > 0.01 ||
+        blobs.some((b) => Math.abs(b.ox) + Math.abs(b.oy) + Math.abs(b.vx) + Math.abs(b.vy) > 0.5)
+      if (!reducedMotion || needsRender || settling) {
+        needsRender = false
+        draw(now)
+      }
+      if (!reducedMotion || settling) {
+        rafId = requestAnimationFrame(frame)
+      } else {
+        lastStep = 0
+      }
+    }
+
+    function start() {
+      needsRender = true
+      if (rafId === undefined && visible) rafId = requestAnimationFrame(frame)
+    }
+
+    // First frame straight away, before any animation
+    resize()
+    buildPalette()
+    draw(performance.now())
+    start()
+
+    // ---- Theme and pattern ----
+    const stopTheme = onThemeChange(() => {
+      buildPalette()
+      start()
+    })
+    const stopPattern = subscribePattern(() => {
+      tile = getTile(getPattern())
+      start()
     })
 
-    observer.observe(document.documentElement, { attributes: true })
+    // ---- Pause while off screen ----
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) {
+        lastStep = 0
+        start()
+      }
+    })
+    visibility.observe(container)
 
-    // System preference changes
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    const handleChange = () => {
-      updatePalette()
-      setTimeout(() => buildColorLUT(), 0)
-    }
-    mediaQuery.addEventListener('change', handleChange)
+    // ---- Resize ----
+    const resizeObserver = new ResizeObserver(() => {
+      const rect = container.getBoundingClientRect()
+      if (Math.abs(rect.width - cssW) < 1 && Math.abs(rect.height - cssH) < 1) return
+      resize()
+      start()
+    })
+    resizeObserver.observe(container)
 
-    return () => {
-      observer.disconnect()
-      mediaQuery.removeEventListener('change', handleChange)
-    }
-  }, [updatePalette, buildColorLUT])
-
-  // Follow the dither pattern chosen in the switcher
-  useEffect(() => {
-    const update = () => {
-      tileRef.current = getTile(getPattern())
-      needsRenderRef.current = true
-    }
-    update()
-    return subscribePattern(update)
-  }, [])
-
-  // Click or tap anywhere in the hero (outside links and buttons) to send a ripple
-  useEffect(() => {
+    // ---- Click or tap: a ripple, and the wax gets pushed away ----
     const handlePointerDown = (e: PointerEvent) => {
-      const container = containerRef.current
-      if (!container) return
       const target = e.target as Element | null
       if (target?.closest('a, button, input, select, textarea')) return
       const rect = container.getBoundingClientRect()
       const x = e.clientX - rect.left
       const y = e.clientY - rect.top
       if (x < 0 || x > rect.width || y < 0 || y > rect.height) return
-      ripplesRef.current = [
-        ...ripplesRef.current.slice(-(MAX_RIPPLES - 1)),
-        { x, y, start: performance.now() },
-      ]
-      needsRenderRef.current = true
+      ripples = [...ripples.slice(-(MAX_RIPPLES - 1)), { x, y, start: performance.now() }]
+
+      const short = blobScale()
+      for (const b of blobs) {
+        const v = Math.sin(time * b.rise + b.phase)
+        const bx = cssW * (b.bx + b.sway * Math.sin(time * b.swaySpeed + b.phase2)) + b.ox
+        const by = cssH * (0.5 + 0.4 * v) + b.oy
+        const dx = bx - x
+        const dy = by - y
+        const d = Math.hypot(dx, dy) || 1
+        if (d > KICK_RADIUS + short * b.size) continue
+        const push = KICK_STRENGTH * (1 - Math.min(1, d / (KICK_RADIUS + short * b.size)))
+        b.vx += (dx / d) * push
+        b.vy += (dy / d) * push
+      }
+      start()
     }
     window.addEventListener('pointerdown', handlePointerDown, { passive: true })
-    return () => window.removeEventListener('pointerdown', handlePointerDown)
-  }, [])
 
-  // Mouse tracking - use window-level events since canvas is behind content
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    // Check mobile after mount
-    const isMobile =
-      window.matchMedia('(hover: none)').matches ||
-      window.matchMedia('(pointer: coarse)').matches
-
-    isMobileRef.current = isMobile
-    if (isMobile) return
-
+    // ---- Cursor (desktop): wax gathers around it ----
     const handleMouseMove = (e: MouseEvent) => {
-      const container = containerRef.current
-      if (!container) return
-
       const rect = container.getBoundingClientRect()
-
-      // Check if mouse is within the hero area
       const x = e.clientX - rect.left
       const y = e.clientY - rect.top
-
-      if (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
-        mouseRef.current = { x, y }
-      } else {
-        mouseRef.current = { x: -1000, y: -1000 }
-      }
+      const inside = x >= 0 && x <= rect.width && y >= 0 && y <= rect.height
+      mouse = { x, y, inside }
+      start()
     }
-
-    // Use window-level listener to capture mouse even when over content
-    window.addEventListener('mousemove', handleMouseMove, { passive: true })
+    if (!isMobile) window.addEventListener('mousemove', handleMouseMove, { passive: true })
 
     return () => {
+      if (rafId !== undefined) cancelAnimationFrame(rafId)
+      stopTheme()
+      stopPattern()
+      visibility.disconnect()
+      resizeObserver.disconnect()
+      window.removeEventListener('pointerdown', handlePointerDown)
       window.removeEventListener('mousemove', handleMouseMove)
     }
   }, [])
 
-  // Handle resize
-  useEffect(() => {
-    const container = containerRef.current
-    const canvas = canvasRef.current
-    const sourceCanvas = sourceCanvasRef.current
-    if (!container || !canvas || !sourceCanvas) return
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect
-        const scaledWidth = Math.floor(width * RESOLUTION_SCALE)
-        const scaledHeight = Math.floor(height * RESOLUTION_SCALE)
-
-        if (canvas.width !== scaledWidth || canvas.height !== scaledHeight) {
-          // Reload image at new size
-          const img = new Image()
-          img.crossOrigin = 'anonymous'
-          img.onload = () => {
-            canvas.width = scaledWidth
-            canvas.height = scaledHeight
-            sourceCanvas.width = scaledWidth
-            sourceCanvas.height = scaledHeight
-
-            const sourceCtx = sourceCanvas.getContext('2d')
-            if (sourceCtx) {
-              sourceCtx.drawImage(img, 0, 0, scaledWidth, scaledHeight)
-              // Clear cached source data to force re-read
-              sourceDataRef.current = null
-              needsRenderRef.current = true
-            }
-          }
-          img.src = imageSrc
-        }
-      }
-    })
-
-    resizeObserver.observe(container)
-
-    return () => resizeObserver.disconnect()
-  }, [imageSrc])
-
   return (
-    <div ref={containerRef} className={`${className} overflow-hidden`}>
-      {/* Hidden source canvas */}
-      <canvas
-        ref={sourceCanvasRef}
-        style={{ display: 'none' }}
-      />
-      {/* Visible output canvas */}
+    <div
+      ref={containerRef}
+      className={`${className} overflow-hidden`}
+      style={{ backgroundColor: 'var(--gruvbox-bg0)' }}
+    >
       <canvas
         ref={canvasRef}
-        style={{
-          width: '100%',
-          height: '100%',
-          imageRendering: 'pixelated',
-        }}
+        aria-hidden="true"
+        style={{ width: '100%', height: '100%', imageRendering: 'pixelated', display: 'block' }}
       />
     </div>
   )
