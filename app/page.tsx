@@ -14,17 +14,7 @@ export default function Page() {
         <div className="flex flex-col-reverse md:flex-row gap-6 md:gap-8 mb-4">
           <div>
             <p className="mb-4" style={{ color: 'var(--gruvbox-fg0)' }}>
-              I'm the Tech Lead for AI Labs at{' '}
-              <a
-                href="https://www.ecquaria.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="link-glow underline transition-all"
-                style={{ textDecorationColor: 'var(--gruvbox-grey1)' }}
-              >
-                Toppan Ecquaria
-              </a>
-              . I lead the engineering team behind an enterprise
+              I'm the Tech Lead for AI Labs at Toppan Next. I lead the engineering team behind an enterprise
               AI work assistant, a multi-agent system that works across email,
               calendar, documents and chat. I own its architecture and releases,
               and I lead its client rollouts, from cloud deployment and single

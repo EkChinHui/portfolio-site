@@ -15,7 +15,7 @@ const projects: Project[] = [
     description:
       'A multi-agent AI assistant that works across email, calendar, documents and chat. As tech lead, I own its architecture and releases, lead the engineering team, and run client rollouts from cloud deployment and single sign-on to hands-on user training.',
     tags: ['Multi-Agent', 'Claude', 'Amazon Bedrock', 'MCP', 'AWS'],
-    highlight: '2026 · Tech Lead, AI Labs at Toppan Ecquaria',
+    highlight: '2026 · Tech Lead, AI Labs at Toppan Next',
   },
   {
     title: 'Vinyl Roulette',

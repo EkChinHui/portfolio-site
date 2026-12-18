@@ -17,10 +17,10 @@ export const metadata: Metadata = {
     default: 'Ek Chin Hui | Tech Lead, AI Labs',
     template: '%s | Ek Chin Hui',
   },
-  description: 'Tech Lead for AI Labs at Toppan Ecquaria, building enterprise multi-agent AI and leading it from architecture to client rollout.',
+  description: 'Tech Lead for AI Labs at Toppan Next, building enterprise multi-agent AI and leading it from architecture to client rollout.',
   openGraph: {
     title: 'Ek Chin Hui | Tech Lead, AI Labs',
-    description: 'Tech Lead for AI Labs at Toppan Ecquaria, building enterprise multi-agent AI and leading it from architecture to client rollout.',
+    description: 'Tech Lead for AI Labs at Toppan Next, building enterprise multi-agent AI and leading it from architecture to client rollout.',
     url: baseUrl,
     siteName: 'Ek Chin Hui',
     locale: 'en_US',
