@@ -8,8 +8,8 @@ type Role = {
 
 // Titles as they appear in my email signature over time
 const roles: Role[] = [
-  { title: 'Tech Lead, AI Labs', org: 'Toppan Next', period: 'Jan 2026 – now' },
-  { title: 'Senior AI Engineer', org: 'Toppan Next', period: 'Jan – Dec 2025' },
+  { title: 'Tech Lead, AI Labs', org: 'Toppan Next', period: 'Nov 2026 – now' },
+  { title: 'Senior AI Engineer', org: 'Toppan Next', period: 'Jan 2025 – Oct 2026' },
   { title: 'AI Engineer', org: 'Toppan Ecquaria', period: 'Jul 2023 – Dec 2024' },
 ]
 
