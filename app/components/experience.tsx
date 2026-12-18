@@ -10,7 +10,7 @@ type Role = {
 const roles: Role[] = [
   { title: 'Tech Lead, AI Labs', org: 'Toppan Ecquaria', period: 'Nov 2026 – now' },
   { title: 'Senior AI Engineer', org: 'Toppan Ecquaria', period: 'Apr – Nov 2026' },
-  { title: 'AI Engineer', org: 'Toppan Ecquaria', period: 'Until Mar 2026' },
+  { title: 'AI Engineer', org: 'Toppan Ecquaria', period: 'Jul 2023 – Mar 2026' },
 ]
 
 export function Experience() {
