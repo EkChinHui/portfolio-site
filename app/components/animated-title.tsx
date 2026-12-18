@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { prefersReducedMotion } from './dither/core'
 
 const titles = [
   'Tech Lead, AI Labs',
@@ -11,10 +12,17 @@ const titles = [
 
 export function AnimatedTitle() {
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [displayText, setDisplayText] = useState('')
+  // Start with the first title already typed, so it shows before scripts run
+  const [displayText, setDisplayText] = useState(titles[0])
   const [isDeleting, setIsDeleting] = useState(false)
+  const [still, setStill] = useState(false)
 
   useEffect(() => {
+    setStill(prefersReducedMotion())
+  }, [])
+
+  useEffect(() => {
+    if (still) return
     const currentTitle = titles[currentIndex]
     const typingSpeed = isDeleting ? 30 : 50
     const pauseTime = 2000
@@ -41,12 +49,15 @@ export function AnimatedTitle() {
     }, typingSpeed)
 
     return () => clearTimeout(timeout)
-  }, [displayText, isDeleting, currentIndex])
+  }, [displayText, isDeleting, currentIndex, still])
 
   return (
     <p className="mb-6 text-xl md:text-2xl h-8" style={{ color: 'var(--gruvbox-grey2)' }}>
-      {displayText}
+      {/* Screen readers hear the role once instead of every typed letter */}
+      <span className="sr-only">{titles[0]}</span>
+      <span aria-hidden="true">{displayText}</span>
       <span
+        aria-hidden="true"
         className="inline-block w-0.5 h-6 ml-1 align-middle animate-blink"
         style={{ backgroundColor: 'var(--gruvbox-orange)' }}
       />

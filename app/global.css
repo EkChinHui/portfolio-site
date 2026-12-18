@@ -263,28 +263,96 @@ table {
   animation: blink 1s infinite;
 }
 
-/* Project card hover effects */
+/* ===== MOTION =====
+   Two speeds: snappy for anything the hand touches (hover, press, toggles), smooth for
+   things the eye follows (content arriving, cards lifting, pages changing). Hover effects
+   only apply on devices that can hover, so taps on phones never leave things stuck. */
+:root {
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-snap: 140ms;
+  --dur-quick: 220ms;
+  --dur-smooth: 480ms;
+}
+
+/* Content arriving: CSS only, so it shows as soon as the page paints */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.reveal {
+  animation: reveal 0.6s var(--ease-smooth) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+/* Where supported, content fades in as it scrolls into view instead */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation-delay: 0ms;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* Animated cursor blink */
+@keyframes blink {
+  0%, 50% {
+    opacity: 1;
+  }
+  51%, 100% {
+    opacity: 0;
+  }
+}
+
+.animate-blink {
+  animation: blink 1s infinite;
+}
+
+/* Project cards lift smoothly and press in quickly */
 .project-card {
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  transition:
+    transform var(--dur-quick) var(--ease-smooth),
+    box-shadow var(--dur-quick) var(--ease-smooth),
+    border-color var(--dur-snap) var(--ease-snap);
 }
 
-.project-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.15);
-  border-color: var(--gruvbox-orange) !important;
+@media (hover: hover) {
+  .project-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.15);
+    border-color: var(--gruvbox-orange) !important;
+  }
 }
 
-/* Blog post card hover effects */
+/* Blog post rows */
 .blog-post-card {
-  transition: transform 0.2s ease, background-color 0.2s ease;
+  transition:
+    transform var(--dur-quick) var(--ease-smooth),
+    background-color var(--dur-snap) var(--ease-snap);
   border-radius: 0.5rem;
   padding: 0.75rem;
   margin: -0.75rem;
 }
 
-.blog-post-card:hover {
-  transform: translateX(4px);
+@media (hover: hover) {
+  .blog-post-card:hover {
+    transform: translateX(4px);
+    background-color: var(--gruvbox-bg1);
+  }
+}
+
+.blog-post-card:active {
+  transform: scale(0.99);
   background-color: var(--gruvbox-bg1);
+  transition-duration: 60ms;
 }
 
 /* ===== MICRO-INTERACTIONS ===== */
@@ -308,7 +376,7 @@ table {
 }
 
 .avatar-inner {
-  transition: transform 0.3s ease;
+  transition: transform var(--dur-smooth) var(--ease-smooth);
 }
 
 .avatar-container:hover .avatar-inner {
@@ -332,7 +400,9 @@ table {
 }
 
 .status-badge {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform var(--dur-snap) var(--ease-snap),
+    box-shadow var(--dur-snap) var(--ease-snap);
 }
 
 .status-badge:hover {
@@ -340,66 +410,96 @@ table {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-/* Stat items hover */
+/* Stat items: a small springy lift */
 .stat-item {
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-quick) var(--ease-pop);
 }
 
-.stat-item:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .stat-item:hover {
+    transform: translateY(-3px) scale(1.06);
+  }
 }
 
-/* Navigation link hover effects */
+.stat-item:active {
+  transform: scale(0.95);
+  transition-duration: 60ms;
+}
+
+/* Navigation links: underline sweeps in from the left, stays on the current page */
 .nav-link {
   position: relative;
-  transition: color 0.2s ease;
+  transition: color var(--dur-snap) var(--ease-snap);
 }
 
 .nav-link::after {
   content: '';
   position: absolute;
   bottom: 0;
-  left: 50%;
-  width: 0;
+  left: 0.5rem;
+  right: 0.5rem;
   height: 2px;
   background-color: var(--gruvbox-orange);
-  transition: width 0.3s ease, left 0.3s ease;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform var(--dur-quick) var(--ease-snap);
 }
 
-.nav-link:hover::after {
-  width: 100%;
-  left: 0;
+.nav-link[aria-current='page']::after {
+  transform: scaleX(1);
 }
 
-.nav-link:hover {
-  color: var(--gruvbox-orange) !important;
+@media (hover: hover) {
+  .nav-link:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .nav-link:hover {
+    color: var(--gruvbox-orange) !important;
+  }
 }
 
-/* Skill tag hover */
+.nav-link:active {
+  transform: translateY(1px);
+}
+
+/* Skill tags */
 .skill-tag {
-  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  transition:
+    transform var(--dur-snap) var(--ease-pop),
+    background-color var(--dur-snap) var(--ease-snap),
+    color var(--dur-snap) var(--ease-snap);
   cursor: default;
 }
 
-.skill-tag:hover {
-  transform: scale(1.05);
-  background-color: var(--gruvbox-orange) !important;
-  color: var(--gruvbox-bg0) !important;
+@media (hover: hover) {
+  .skill-tag:hover {
+    transform: scale(1.05);
+    background-color: var(--gruvbox-orange) !important;
+    color: var(--gruvbox-bg0) !important;
+  }
 }
 
-/* Link hover glow effect */
+/* Inline links */
 .link-glow {
-  transition: color 0.2s ease, text-shadow 0.2s ease;
+  transition:
+    color var(--dur-snap) var(--ease-snap),
+    text-shadow var(--dur-snap) var(--ease-snap),
+    text-decoration-color var(--dur-snap) var(--ease-snap);
 }
 
 .link-glow:hover {
   color: var(--gruvbox-orange) !important;
+  text-decoration-color: var(--gruvbox-orange) !important;
   text-shadow: 0 0 8px rgba(227, 143, 78, 0.3);
 }
 
 /* Button press effect */
 .btn-press {
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  transition:
+    transform var(--dur-snap) var(--ease-snap),
+    box-shadow var(--dur-snap) var(--ease-snap);
 }
 
 .btn-press:hover {
@@ -412,13 +512,61 @@ table {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+/* Hero buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+  transition:
+    transform var(--dur-snap) var(--ease-snap),
+    box-shadow var(--dur-snap) var(--ease-snap),
+    background-color var(--dur-snap) var(--ease-snap),
+    border-color var(--dur-snap) var(--ease-snap),
+    color var(--dur-snap) var(--ease-snap);
+}
+
+.btn-primary {
+  background-color: var(--gruvbox-orange);
+  color: var(--gruvbox-bg0);
+}
+
+.btn-ghost {
+  background-color: color-mix(in srgb, var(--gruvbox-bg0) 70%, transparent);
+  border-color: var(--gruvbox-bg3);
+  color: var(--gruvbox-fg0);
+  backdrop-filter: blur(4px);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.3);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--gruvbox-orange);
+    color: var(--gruvbox-orange);
+  }
+}
+
+.btn:active {
+  transform: scale(0.96);
+  box-shadow: none;
+  transition-duration: 60ms;
+}
+
 /* Icon hover bounce */
 .icon-bounce {
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-snap) var(--ease-snap);
 }
 
 .icon-bounce:hover {
-  animation: bounce-once 0.4s ease;
+  animation: bounce-once 0.4s var(--ease-pop);
 }
 
 @keyframes bounce-once {
@@ -432,35 +580,199 @@ table {
 
 /* Project icon links (GitHub, Demo, YouTube, etc.) */
 .project-icon-link {
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition:
+    color var(--dur-snap) var(--ease-snap),
+    transform var(--dur-snap) var(--ease-pop);
 }
 
-.project-icon-link:hover {
-  color: var(--gruvbox-orange) !important;
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .project-icon-link:hover {
+    color: var(--gruvbox-orange) !important;
+    transform: translateY(-2px);
+  }
 }
 
-/* Footer social link hover */
+.project-icon-link:active {
+  transform: scale(0.9);
+  transition-duration: 60ms;
+}
+
+/* Footer social links */
 .social-link {
-  transition: transform 0.2s ease, color 0.2s ease;
+  transition:
+    transform var(--dur-snap) var(--ease-pop),
+    color var(--dur-snap) var(--ease-snap);
 }
 
-.social-link:hover {
-  transform: translateY(-3px);
-  color: var(--gruvbox-orange) !important;
+@media (hover: hover) {
+  .social-link:hover {
+    transform: translateY(-3px);
+    color: var(--gruvbox-orange) !important;
+  }
 }
 
-/* Theme toggle spin */
-.theme-toggle-btn {
-  transition: transform 0.3s ease;
+.social-link:active {
+  transform: scale(0.96);
+  transition-duration: 60ms;
 }
 
-.theme-toggle-btn:hover {
-  transform: rotate(15deg);
+/* Icon buttons in the nav (theme, lava pause) */
+.theme-toggle-btn,
+.icon-btn {
+  border-radius: 0.375rem;
+  transition:
+    transform var(--dur-quick) var(--ease-pop),
+    color var(--dur-snap) var(--ease-snap),
+    background-color var(--dur-snap) var(--ease-snap);
 }
 
-.theme-toggle-btn:active {
-  transform: rotate(30deg) scale(0.95);
+@media (hover: hover) {
+  .theme-toggle-btn:hover,
+  .icon-btn:hover {
+    color: var(--gruvbox-orange) !important;
+    background-color: color-mix(in srgb, var(--gruvbox-bg3) 50%, transparent);
+  }
+
+  .theme-toggle-btn:hover {
+    transform: rotate(15deg);
+  }
+}
+
+.theme-toggle-btn:active,
+.icon-btn:active {
+  transform: scale(0.88);
+  transition-duration: 60ms;
+}
+
+/* A swapped icon spins or pops in instead of blinking over */
+@keyframes icon-swap {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.icon-swap {
+  animation: icon-swap 320ms var(--ease-pop) both;
+}
+
+.icon-pop {
+  animation: icon-pop 220ms var(--ease-pop) both;
+}
+
+/* Back-to-top button: slides up and fades in, then lifts on hover */
+.scroll-top-btn {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 50;
+  padding: 0.75rem;
+  border-radius: 9999px;
+  background-color: var(--gruvbox-bg1);
+  border: 1px solid var(--gruvbox-bg3);
+  color: var(--gruvbox-fg0);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(12px) scale(0.9);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-quick) var(--ease-smooth),
+    transform var(--dur-quick) var(--ease-smooth),
+    color var(--dur-snap) var(--ease-snap),
+    border-color var(--dur-snap) var(--ease-snap);
+}
+
+.scroll-top-btn[data-visible='true'] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .scroll-top-btn[data-visible='true']:hover {
+    transform: translateY(-3px);
+    color: var(--gruvbox-orange);
+    border-color: var(--gruvbox-orange);
+  }
+}
+
+.scroll-top-btn[data-visible='true']:active {
+  transform: scale(0.9);
+  transition-duration: 60ms;
+}
+
+/* ===== ACCESSIBILITY ===== */
+
+/* Clear focus outline for keyboard users only */
+:focus-visible {
+  outline: 2px solid var(--gruvbox-orange);
+  outline-offset: 3px;
+  border-radius: 4px;
+  transition: outline-offset var(--dur-snap) var(--ease-snap);
+}
+
+#main-content:focus {
+  outline: none;
+}
+
+/* Skip link: hidden until a keyboard user tabs to it */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
+  background-color: var(--gruvbox-orange);
+  color: var(--gruvbox-bg0);
+  font-weight: 500;
+  transform: translateY(-160%);
+  transition: transform var(--dur-quick) var(--ease-snap);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Theme switch crossfades where the browser supports view transitions */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-smooth);
+}
+
+/* For people who ask their device for less motion: no movement, instant changes */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal,
+  .animate-blink,
+  .avatar-ring,
+  .status-dot {
+    animation: none !important;
+  }
 }
 
 /* Section divider fade */
@@ -546,6 +858,18 @@ table {
   background-color: color-mix(in srgb, var(--gruvbox-bg0) 80%, transparent);
   border: 1px solid var(--gruvbox-bg3);
   backdrop-filter: blur(4px);
+}
+
+.dither-opt {
+  transition:
+    color var(--dur-snap) var(--ease-snap),
+    background-color var(--dur-snap) var(--ease-snap),
+    transform var(--dur-snap) var(--ease-pop);
+}
+
+.dither-opt:active {
+  transform: scale(0.9);
+  transition-duration: 60ms;
 }
 
 .dither-switcher button:hover {

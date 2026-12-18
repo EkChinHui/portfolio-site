@@ -8,6 +8,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import Footer from './components/footer'
 import { PageTransition } from './components/page-transition'
 import { LavaLamp } from './components/lava/lava-lamp'
+import { ScrollToTop } from './components/scroll-to-top'
 import { baseUrl } from './sitemap'
 
 export const metadata: Metadata = {
@@ -58,6 +59,9 @@ export default function RootLayout({
       }}
     >
       <body className="antialiased max-w-xl mx-4 mt-8 lg:mx-auto">
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
         <LavaLamp />
         <main className="flex-auto min-w-0 mt-6 flex flex-col px-2 md:px-0">
           <Navbar />
@@ -65,6 +69,7 @@ export default function RootLayout({
             {children}
           </PageTransition>
           <Footer />
+          <ScrollToTop />
           <Analytics />
           <SpeedInsights />
         </main>

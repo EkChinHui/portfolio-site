@@ -62,9 +62,19 @@ export function ThemeToggle() {
 
   const toggleTheme = () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark'
-    setTheme(newTheme)
-    localStorage.setItem('theme', newTheme)
-    document.documentElement.setAttribute('data-theme', newTheme)
+    const apply = () => {
+      setTheme(newTheme)
+      localStorage.setItem('theme', newTheme)
+      document.documentElement.setAttribute('data-theme', newTheme)
+    }
+    // Crossfade the whole page between themes where the browser can
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (doc.startViewTransition && !reduced) {
+      doc.startViewTransition(apply)
+    } else {
+      apply()
+    }
   }
 
   // Don't render until we know the theme (prevents hydration mismatch)
@@ -75,12 +85,15 @@ export function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
+      type="button"
       className="theme-toggle-btn p-1"
       style={{ color: 'var(--gruvbox-grey2)' }}
       title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
     >
-      {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+      <span key={theme} className="icon-swap block">
+        {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+      </span>
     </button>
   )
 }

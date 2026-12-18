@@ -22,7 +22,7 @@ export function DitherSwitcher({ className = '' }: { className?: string }) {
             type="button"
             aria-pressed={active}
             onClick={() => setPattern(p.id)}
-            className="rounded px-1.5 py-0.5 transition-colors"
+            className="dither-opt rounded px-1.5 py-0.5"
             style={{
               color: active ? 'var(--gruvbox-bg0)' : 'var(--gruvbox-fg0)',
               backgroundColor: active ? 'var(--gruvbox-orange)' : 'transparent',

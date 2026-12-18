@@ -6,6 +6,8 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { TransitionLink } from './transition-link'
 import { ThemeToggle } from './theme-toggle'
+import { LavaToggle } from './motion/lava-toggle'
+import { prefersReducedMotion } from './dither/core'
 
 // Register ScrollTrigger
 gsap.registerPlugin(ScrollTrigger)
@@ -29,6 +31,7 @@ export function Navbar() {
   useEffect(() => {
     const nav = navRef.current
     if (!nav) return
+    const reduced = prefersReducedMotion()
 
     const ctx = gsap.context(() => {
       // ScrollTrigger for nav shrink effect when scrolling past threshold
@@ -61,6 +64,7 @@ export function Navbar() {
       })
 
       // Separate ScrollTrigger for hide/show based on scroll direction
+      if (reduced) return
       ScrollTrigger.create({
         start: 100, // Start tracking direction after 100px
         end: 'max',
@@ -109,6 +113,7 @@ export function Navbar() {
                   key={path}
                   href={path}
                   className={`nav-link flex align-middle relative py-1 px-2 m-1`}
+                  ariaCurrent={isActive ? 'page' : undefined}
                   style={{
                     color: isActive ? 'var(--gruvbox-orange)' : 'var(--gruvbox-fg0)',
                     fontWeight: isActive ? 500 : 400,
@@ -119,7 +124,10 @@ export function Navbar() {
               )
             })}
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <LavaToggle />
+            <ThemeToggle />
+          </div>
         </nav>
       </div>
     </aside>

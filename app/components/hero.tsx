@@ -5,6 +5,10 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { AnimatedTitle } from './animated-title'
 import { DitherSwitcher } from './dither/dither-switcher'
+import { prefersReducedMotion } from './dither/core'
+
+// Set to the public CV's path (in /public) to show the download button
+const CV_URL: string | null = null
 
 // Register ScrollTrigger once at module level
 gsap.registerPlugin(ScrollTrigger)
@@ -43,7 +47,7 @@ function QuickStats() {
               href={stat.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="stat-item text-center transition-transform hover:scale-110"
+              className="stat-item text-center"
             >
               {content}
             </a>
@@ -70,6 +74,7 @@ export function Hero() {
     const hero = heroRef.current
     const content = contentRef.current
     if (!wrapper || !hero || !content) return
+    if (prefersReducedMotion()) return
 
     const ctx = gsap.context(() => {
       // Parallax effect on content for depth
@@ -117,6 +122,17 @@ export function Hero() {
 
           <div className="mb-8">
             <QuickStats />
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <a href="mailto:ekchinhui@gmail.com" className="btn btn-primary">
+              Get in touch
+            </a>
+            {CV_URL && (
+              <a href={CV_URL} download className="btn btn-ghost">
+                Download CV
+              </a>
+            )}
           </div>
         </div>
 

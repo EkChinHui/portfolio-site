@@ -1,12 +1,5 @@
-'use client'
-
-import { useEffect, useRef } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import type { CSSProperties } from 'react'
 import { DitherBand } from 'app/components/dither/dither-band'
-
-// Register ScrollTrigger
-gsap.registerPlugin(ScrollTrigger)
 
 type Project = {
   title: string
@@ -164,15 +157,14 @@ const CARD_ACCENTS = ['orange', 'aqua', 'yellow', 'blue', 'green', 'purple']
 function ProjectCard({ project, index }: { project: Project; index: number }) {
   return (
     <div
-      className="project-card p-4 rounded-lg mb-4 overflow-hidden"
+      className="project-card reveal p-4 rounded-lg mb-4 overflow-hidden"
       data-project-index={index}
       data-dither-root
       style={{
         backgroundColor: 'var(--gruvbox-bg1)',
         border: '1px solid var(--gruvbox-bg3)',
-        opacity: 0,
-        transform: 'translateY(30px)',
-      }}
+        '--reveal-delay': `${Math.min(index, 3) * 80}ms`,
+      } as CSSProperties}
     >
       <div className="-mx-4 -mt-4 mb-3 h-12">
         <DitherBand
@@ -197,6 +189,7 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
                 className="project-icon-link"
                 style={{ color: 'var(--gruvbox-grey2)' }}
                 title={link.type.charAt(0).toUpperCase() + link.type.slice(1)}
+                aria-label={`${project.title}: ${link.type === 'demo' ? 'live demo' : link.type}`}
               >
                 <LinkIcon type={link.type} />
               </a>
@@ -234,92 +227,16 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
 }
 
 export default function Projects() {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const headerRef = useRef<HTMLHeadingElement>(null)
-  const descRef = useRef<HTMLParagraphElement>(null)
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Animate header with ScrollTrigger
-      gsap.fromTo(
-        headerRef.current,
-        { opacity: 0, y: 20 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.6,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: headerRef.current,
-            start: 'top 90%',
-            toggleActions: 'play none none none',
-          },
-        }
-      )
-
-      // Animate description with ScrollTrigger
-      gsap.fromTo(
-        descRef.current,
-        { opacity: 0, y: 20 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.6,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: descRef.current,
-            start: 'top 90%',
-            toggleActions: 'play none none none',
-          },
-        }
-      )
-
-      // Use ScrollTrigger.batch() for efficient staggered card animations
-      // Per docs: "Groups callbacks efficiently for staggered animations"
-      ScrollTrigger.batch('.project-card', {
-        onEnter: (elements) => {
-          gsap.fromTo(
-            elements,
-            {
-              opacity: 0,
-              y: 30,
-              scale: 0.98,
-            },
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.6,
-              ease: 'power3.out',
-              stagger: 0.1,
-              overwrite: 'auto',
-            }
-          )
-        },
-        start: 'top 85%',
-        once: true, // Only animate once per element
-      })
-
-      // Refresh ScrollTrigger after setup to ensure correct calculations
-      ScrollTrigger.refresh()
-    }, containerRef)
-
-    return () => ctx.revert()
-  }, [])
-
   return (
-    <section ref={containerRef}>
+    <section>
       <h1
-        ref={headerRef}
-        className="mb-8 text-2xl font-semibold tracking-tighter"
-        style={{ opacity: 0 }}
+        className="reveal mb-8 text-2xl font-semibold tracking-tighter"
       >
         Projects
       </h1>
       <p
-        ref={descRef}
-        className="mb-6"
-        style={{ color: 'var(--gruvbox-fg0)', opacity: 0 }}
+        className="reveal mb-6"
+        style={{ color: 'var(--gruvbox-fg0)', '--reveal-delay': '60ms' } as CSSProperties}
       >
         My current work at AI Labs, followed by personal and hackathon projects
         exploring AI, data processing, and full-stack development.

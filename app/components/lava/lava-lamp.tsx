@@ -6,13 +6,13 @@ import {
   getPattern,
   getTile,
   onThemeChange,
-  prefersReducedMotion,
   readVars,
   smoothstep,
   subscribePattern,
   type RGB,
 } from '../dither/core'
 import { LavaLamp as Engine, type Ramps } from './engine'
+import { getLavaPaused, subscribeLavaPaused } from '../motion/lava-pause'
 
 // The dither grid is capped so a big screen costs about the same as a laptop
 const MIN_CELL = 3 // CSS pixels per dither cell
@@ -89,7 +89,7 @@ export function LavaLamp() {
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
 
-    const reducedMotion = prefersReducedMotion()
+    let paused = getLavaPaused()
     const mobile = window.matchMedia('(max-width: 700px)').matches
     const lamp = new Engine(mobile ? MOBILE_BLOBS : DESKTOP_BLOBS)
     let ramps = readRamps()
@@ -138,19 +138,38 @@ export function LavaLamp() {
       draw(now)
     }
 
-    // Still frames for reduced motion: draw again only when something changes
+    // While paused, draw again only when something changes
     const redraw = () => {
-      if (reducedMotion) draw(performance.now())
+      if (paused) draw(performance.now())
     }
 
+    const start = () => {
+      cancelAnimationFrame(frame)
+      last = 0
+      lastDraw = 0
+      frame = requestAnimationFrame(loop)
+    }
+
+    const stopPause = subscribeLavaPaused(() => {
+      const next = getLavaPaused()
+      if (next === paused) return
+      paused = next
+      if (paused) {
+        cancelAnimationFrame(frame)
+        draw(performance.now())
+      } else {
+        start()
+      }
+    })
+
     const onPointerMove = (e: PointerEvent) => {
-      if (reducedMotion || e.pointerType !== 'mouse') return
+      if (paused || e.pointerType !== 'mouse') return
       if (e.movementX === 0 && e.movementY === 0) return
       lamp.stir(e.clientX, e.clientY, e.movementX, e.movementY)
     }
 
     const onClick = (e: MouseEvent) => {
-      if (reducedMotion) return
+      if (paused) return
       const target = e.target as Element | null
       if (target?.closest?.(INTERACTIVE)) return
       // A click that ends a text selection should not disturb the wax
@@ -177,13 +196,14 @@ export function LavaLamp() {
     })
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('click', onClick)
-    if (!reducedMotion) frame = requestAnimationFrame(loop)
+    if (!paused) start()
 
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
       stopTheme()
       stopPattern()
+      stopPause()
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('click', onClick)
     }

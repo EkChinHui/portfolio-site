@@ -1,6 +1,4 @@
-'use client'
-
-import { useEffect, useRef, useState, ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 interface FadeInProps {
   children: ReactNode
@@ -8,39 +6,13 @@ interface FadeInProps {
   className?: string
 }
 
+// Fades content in with CSS alone, so it shows as soon as the page paints instead of
+// waiting for scripts. Where the browser supports it, the fade follows scrolling.
 export function FadeIn({ children, delay = 0, className = '' }: FadeInProps) {
-  const [isVisible, setIsVisible] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setTimeout(() => setIsVisible(true), delay)
-          observer.unobserve(entry.target)
-        }
-      },
-      {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px',
-      }
-    )
-
-    if (ref.current) {
-      observer.observe(ref.current)
-    }
-
-    return () => observer.disconnect()
-  }, [delay])
-
   return (
     <div
-      ref={ref}
-      className={`transition-all duration-700 ${className} ${
-        isVisible
-          ? 'opacity-100 translate-y-0'
-          : 'opacity-0 translate-y-4'
-      }`}
+      className={`reveal ${className}`}
+      style={{ '--reveal-delay': `${delay}ms` } as CSSProperties}
     >
       {children}
     </div>
