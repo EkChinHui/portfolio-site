@@ -51,7 +51,7 @@ export function GET(request: Request) {
       <div style={{ display: 'flex', marginTop: 12, fontSize: 40, color: '#e78a4e' }}>
         {ROLE}
       </div>
-      <div style={{ display: 'flex', marginTop: 40, fontSize: 26, color: '#a89984' }}>
+      <div style={{ display: 'flex', marginTop: 40, fontSize: 24, color: '#a89984' }}>
         Multi-agent systems · MCP · RAG · AI governance
       </div>
     </div>
@@ -79,7 +79,7 @@ export function GET(request: Request) {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
-            width: 720,
+            width: 760,
             height: '100%',
             padding: '0 72px',
           }}
