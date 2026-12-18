@@ -1,6 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef } from 'react'
+import {
+  getPattern,
+  getTile,
+  onThemeChange,
+  readVars,
+  smoothstep,
+  subscribePattern,
+} from './dither/core'
 
 interface DitheredImageProps {
   src: string
@@ -10,151 +18,143 @@ interface DitheredImageProps {
   height?: number
 }
 
-// Bayer 8x8 ordered dithering matrix (normalized to 0-1)
-const BAYER_8X8 = [
-  [0/64, 32/64, 8/64, 40/64, 2/64, 34/64, 10/64, 42/64],
-  [48/64, 16/64, 56/64, 24/64, 50/64, 18/64, 58/64, 26/64],
-  [12/64, 44/64, 4/64, 36/64, 14/64, 46/64, 6/64, 38/64],
-  [60/64, 28/64, 52/64, 20/64, 62/64, 30/64, 54/64, 22/64],
-  [3/64, 35/64, 11/64, 43/64, 1/64, 33/64, 9/64, 41/64],
-  [51/64, 19/64, 59/64, 27/64, 49/64, 17/64, 57/64, 25/64],
-  [15/64, 47/64, 7/64, 39/64, 13/64, 45/64, 5/64, 37/64],
-  [63/64, 31/64, 55/64, 23/64, 61/64, 29/64, 53/64, 21/64],
+const PALETTE_VARS = [
+  '--gruvbox-bg0',
+  '--gruvbox-bg1',
+  '--gruvbox-bg2',
+  '--gruvbox-fg0',
+  '--gruvbox-orange',
+  '--gruvbox-grey1',
 ]
 
-// Parse hex color to RGB
-function hexToRgb(hex: string): [number, number, number] {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex.trim())
-  return result
-    ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
-    : [0, 0, 0]
-}
-
-// Color distance in RGB space
-function colorDistance(
-  r1: number, g1: number, b1: number,
-  r2: number, g2: number, b2: number
-): number {
-  return Math.sqrt(
-    (r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2
-  )
-}
+// Radius, in image pixels, of the clear patch that follows the cursor
+const REVEAL_RADIUS = 48
 
 export function DitheredImage({ src, alt, className = '', width = 200, height = 200 }: DitheredImageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const paletteRef = useRef<[number, number, number][]>([])
 
-  const updatePalette = useCallback(() => {
-    if (typeof window === 'undefined') return
-
-    const style = getComputedStyle(document.documentElement)
-    const colors = [
-      style.getPropertyValue('--gruvbox-bg0'),
-      style.getPropertyValue('--gruvbox-bg1'),
-      style.getPropertyValue('--gruvbox-bg2'),
-      style.getPropertyValue('--gruvbox-fg0'),
-      style.getPropertyValue('--gruvbox-orange'),
-      style.getPropertyValue('--gruvbox-grey1'),
-    ].filter(c => c.trim())
-
-    paletteRef.current = colors.map(hexToRgb)
-  }, [])
-
-  const findTwoNearestColors = useCallback((r: number, g: number, b: number): [[number, number, number], [number, number, number], number] => {
-    const palette = paletteRef.current
-    if (palette.length < 2) return [[r, g, b], [r, g, b], 0]
-
-    const distances = palette.map((color, idx) => ({
-      idx,
-      dist: colorDistance(r, g, b, color[0], color[1], color[2])
-    }))
-    distances.sort((a, b) => a.dist - b.dist)
-
-    const color1 = palette[distances[0].idx]
-    const color2 = palette[distances[1].idx]
-    const totalDist = distances[0].dist + distances[1].dist
-    const ratio = totalDist > 0 ? distances[0].dist / totalDist : 0
-
-    return [color1, color2, ratio]
-  }, [])
-
-  const renderDithered = useCallback(() => {
+  useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || paletteRef.current.length === 0) return
-
+    if (!canvas) return
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
 
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
+    canvas.width = width
+    canvas.height = height
 
-    img.onload = () => {
-      // Set canvas size
-      canvas.width = width
-      canvas.height = height
+    let source: ImageData | null = null
+    let palette = readVars(PALETTE_VARS)
+    let tile = getTile(getPattern())
+    let mouseX = -1e4
+    let mouseY = -1e4
+    let raf = 0
+    let disposed = false
 
-      // Draw original image
-      ctx.drawImage(img, 0, 0, width, height)
+    const draw = () => {
+      raf = 0
+      if (!source || palette.length < 2) return
+      const out = ctx.createImageData(width, height)
+      const s = source.data
+      const o = out.data
 
-      // Get image data
-      const imageData = ctx.getImageData(0, 0, width, height)
-      const data = imageData.data
-
-      // Apply dithering
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
-          const idx = (y * width + x) * 4
+          const i = (y * width + x) * 4
+          const r = s[i]
+          const g = s[i + 1]
+          const b = s[i + 2]
+          const threshold = tile[((y & 7) << 3) | (x & 7)]
 
-          const r = data[idx]
-          const g = data[idx + 1]
-          const b = data[idx + 2]
+          const dx = x - mouseX
+          const dy = y - mouseY
+          const reveal = 1 - smoothstep(Math.sqrt(dx * dx + dy * dy) / REVEAL_RADIUS)
 
-          const bayerThreshold = BAYER_8X8[y % 8][x % 8]
-          const [color1, color2, ratio] = findTwoNearestColors(r, g, b)
-          const useSecondColor = ratio > bayerThreshold
-
-          const finalColor = useSecondColor ? color2 : color1
-
-          data[idx] = finalColor[0]
-          data[idx + 1] = finalColor[1]
-          data[idx + 2] = finalColor[2]
+          if (reveal > threshold) {
+            // Inside the cursor patch: show the original photo
+            o[i] = r
+            o[i + 1] = g
+            o[i + 2] = b
+          } else {
+            // Two nearest palette colours, mixed by the threshold tile
+            let d1 = Infinity
+            let d2 = Infinity
+            let i1 = 0
+            let i2 = 1
+            for (let k = 0; k < palette.length; k++) {
+              const pr = r - palette[k][0]
+              const pg = g - palette[k][1]
+              const pb = b - palette[k][2]
+              const d = pr * pr + pg * pg + pb * pb
+              if (d < d1) {
+                d2 = d1
+                i2 = i1
+                d1 = d
+                i1 = k
+              } else if (d < d2) {
+                d2 = d
+                i2 = k
+              }
+            }
+            const s1 = Math.sqrt(d1)
+            const s2 = Math.sqrt(d2)
+            const ratio = s1 + s2 > 0 ? s1 / (s1 + s2) : 0
+            const c = ratio > threshold ? palette[i2] : palette[i1]
+            o[i] = c[0]
+            o[i + 1] = c[1]
+            o[i + 2] = c[2]
+          }
+          o[i + 3] = s[i + 3]
         }
       }
-
-      ctx.putImageData(imageData, 0, 0)
+      ctx.putImageData(out, 0, 0)
     }
 
+    const schedule = () => {
+      if (!raf && !disposed) raf = requestAnimationFrame(draw)
+    }
+
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      if (disposed) return
+      ctx.drawImage(img, 0, 0, width, height)
+      source = ctx.getImageData(0, 0, width, height)
+      schedule()
+    }
     img.src = src
-  }, [src, width, height, findTwoNearestColors])
 
-  useEffect(() => {
-    updatePalette()
-    renderDithered()
-
-    // Watch for theme changes
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'data-theme' || mutation.attributeName === 'class') {
-          updatePalette()
-          renderDithered()
-        }
-      })
+    const offTheme = onThemeChange(() => {
+      palette = readVars(PALETTE_VARS)
+      schedule()
+    })
+    const offPattern = subscribePattern(() => {
+      tile = getTile(getPattern())
+      schedule()
     })
 
-    observer.observe(document.documentElement, { attributes: true })
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    const handleChange = () => {
-      updatePalette()
-      renderDithered()
+    const onMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect()
+      mouseX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * width
+      mouseY = ((e.clientY - rect.top) / Math.max(1, rect.height)) * height
+      schedule()
     }
-    mediaQuery.addEventListener('change', handleChange)
+    const onLeave = () => {
+      mouseX = -1e4
+      mouseY = -1e4
+      schedule()
+    }
+    canvas.addEventListener('pointermove', onMove)
+    canvas.addEventListener('pointerleave', onLeave)
 
     return () => {
-      observer.disconnect()
-      mediaQuery.removeEventListener('change', handleChange)
+      disposed = true
+      if (raf) cancelAnimationFrame(raf)
+      offTheme()
+      offPattern()
+      canvas.removeEventListener('pointermove', onMove)
+      canvas.removeEventListener('pointerleave', onLeave)
     }
-  }, [updatePalette, renderDithered])
+  }, [src, width, height])
 
   return (
     <canvas
@@ -164,6 +164,7 @@ export function DitheredImage({ src, alt, className = '', width = 200, height = 
         width,
         height,
         imageRendering: 'pixelated',
+        cursor: 'crosshair',
       }}
       aria-label={alt}
       role="img"

@@ -5,6 +5,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { AnimatedTitle } from './animated-title'
 import { DitheredBackground } from './dithered-background'
+import { DitherSwitcher } from './dither/dither-switcher'
 
 // Register ScrollTrigger once at module level
 gsap.registerPlugin(ScrollTrigger)
@@ -139,6 +140,14 @@ export function Hero() {
           <div className="mb-8">
             <QuickStats />
           </div>
+        </div>
+
+        {/* Dither controls: pick a pattern, click the background for a ripple */}
+        <div className="absolute bottom-6 left-6 md:left-auto md:right-10 z-20 flex flex-col items-start md:items-end gap-1">
+          <DitherSwitcher />
+          <span className="font-mono text-xs hero-text" style={{ color: 'var(--gruvbox-grey2)' }}>
+            move to sharpen · click to ripple
+          </span>
         </div>
       </div>
     </div>

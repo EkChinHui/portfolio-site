@@ -2,6 +2,8 @@ import { BlogPosts } from 'app/components/posts'
 import { FadeIn } from 'app/components/fade-in'
 import { Hero } from 'app/components/hero'
 import { DitheredImage } from 'app/components/dithered-image'
+import { Experience } from 'app/components/experience'
+import { DitherBand } from 'app/components/dither/dither-band'
 
 export default function Page() {
   return (
@@ -58,7 +60,11 @@ export default function Page() {
         </p>
       </FadeIn>
 
-      <div className="section-divider" />
+      <FadeIn delay={450}>
+        <Experience />
+      </FadeIn>
+
+      <DitherBand variant="divider" accent="grey1" className="block w-full h-3 my-8" />
 
       <FadeIn delay={500}>
         <div className="my-8">

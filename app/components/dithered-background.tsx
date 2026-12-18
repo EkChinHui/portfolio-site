@@ -1,23 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useCallback } from 'react'
+import { getPattern, getTile, subscribePattern } from './dither/core'
 
 interface DitheredBackgroundProps {
   imageSrc: string
   className?: string
 }
-
-// Bayer 8x8 ordered dithering matrix (normalized to 0-1)
-const BAYER_8X8 = [
-  [0/64, 32/64, 8/64, 40/64, 2/64, 34/64, 10/64, 42/64],
-  [48/64, 16/64, 56/64, 24/64, 50/64, 18/64, 58/64, 26/64],
-  [12/64, 44/64, 4/64, 36/64, 14/64, 46/64, 6/64, 38/64],
-  [60/64, 28/64, 52/64, 20/64, 62/64, 30/64, 54/64, 22/64],
-  [3/64, 35/64, 11/64, 43/64, 1/64, 33/64, 9/64, 41/64],
-  [51/64, 19/64, 59/64, 27/64, 49/64, 17/64, 57/64, 25/64],
-  [15/64, 47/64, 7/64, 39/64, 13/64, 45/64, 5/64, 37/64],
-  [63/64, 31/64, 55/64, 23/64, 61/64, 29/64, 53/64, 21/64],
-]
 
 // Configuration
 const INFLUENCE_RADIUS = 100 // Pixels around cursor where dithering changes
@@ -26,6 +15,16 @@ const TARGET_FPS = 24 // Reduced FPS
 const FRAME_INTERVAL = 1000 / TARGET_FPS
 const TRAIL_LENGTH = 8 // Fewer trail points
 const TRAIL_FADE = 0.9 // Faster fade
+const RIPPLE_DURATION = 1400 // ms for a click ripple to fade
+const RIPPLE_MAX_RADIUS = 900 // Pixels a ripple travels
+const RIPPLE_WIDTH = 40 // Pixels of clear band in a ripple
+const MAX_RIPPLES = 4
+
+interface Ripple {
+  x: number
+  y: number
+  start: number
+}
 
 interface TrailPoint {
   x: number
@@ -72,6 +71,8 @@ export function DitheredBackground({ imageSrc, className = '' }: DitheredBackgro
   const ambientTimeRef = useRef(0)
   const needsRenderRef = useRef(true) // Dirty flag - only render when needed
   const sourceDataRef = useRef<ImageData | null>(null) // Cache source data
+  const tileRef = useRef<Float32Array>(getTile('bayer')) // Current dither threshold tile
+  const ripplesRef = useRef<Ripple[]>([])
 
   // Get Gruvbox palette from CSS variables
   const updatePalette = useCallback(() => {
@@ -255,6 +256,13 @@ export function DitheredBackground({ imageSrc, className = '' }: DitheredBackgro
       needsRenderRef.current = true
     }
 
+    // Drop finished click ripples; keep rendering while any are moving
+    ripplesRef.current = ripplesRef.current.filter((rp) => timestamp - rp.start < RIPPLE_DURATION)
+    const ripples = ripplesRef.current
+    if (ripples.length > 0) {
+      needsRenderRef.current = true
+    }
+
     // Skip rendering if nothing changed (after initial render)
     if (!needsRenderRef.current) {
       rafIdRef.current = requestAnimationFrame(render)
@@ -271,6 +279,7 @@ export function DitheredBackground({ imageSrc, className = '' }: DitheredBackgro
 
     const scaledRadius = INFLUENCE_RADIUS * RESOLUTION_SCALE
     const trail = trailRef.current
+    const tile = tileRef.current
 
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
@@ -306,8 +315,19 @@ export function DitheredBackground({ imageSrc, className = '' }: DitheredBackgro
           minDensity = Math.min(minDensity, agedDensity)
         }
 
-        // Get Bayer threshold
-        const bayerThreshold = BAYER_8X8[y % 8][x % 8]
+        // Click ripples: an expanding ring of clear pixels
+        for (const rp of ripples) {
+          const elapsed = (timestamp - rp.start) / RIPPLE_DURATION
+          const ringRadius = elapsed * RIPPLE_MAX_RADIUS * RESOLUTION_SCALE
+          const rdx = x - rp.x * RESOLUTION_SCALE
+          const rdy = y - rp.y * RESOLUTION_SCALE
+          const ringDist = Math.abs(Math.sqrt(rdx * rdx + rdy * rdy) - ringRadius)
+          const ringDensity = smoothstep(ringDist / (RIPPLE_WIDTH * RESOLUTION_SCALE))
+          minDensity = Math.min(minDensity, ringDensity + (1 - ringDensity) * elapsed)
+        }
+
+        // Threshold from the chosen dither pattern
+        const bayerThreshold = tile[((y & 7) << 3) | (x & 7)]
 
         // Find two nearest palette colors
         const [color1, color2, ratio] = findTwoNearestColors(r, g, b)
@@ -410,6 +430,37 @@ export function DitheredBackground({ imageSrc, className = '' }: DitheredBackgro
       mediaQuery.removeEventListener('change', handleChange)
     }
   }, [updatePalette, buildColorLUT])
+
+  // Follow the dither pattern chosen in the switcher
+  useEffect(() => {
+    const update = () => {
+      tileRef.current = getTile(getPattern())
+      needsRenderRef.current = true
+    }
+    update()
+    return subscribePattern(update)
+  }, [])
+
+  // Click or tap anywhere in the hero (outside links and buttons) to send a ripple
+  useEffect(() => {
+    const handlePointerDown = (e: PointerEvent) => {
+      const container = containerRef.current
+      if (!container) return
+      const target = e.target as Element | null
+      if (target?.closest('a, button, input, select, textarea')) return
+      const rect = container.getBoundingClientRect()
+      const x = e.clientX - rect.left
+      const y = e.clientY - rect.top
+      if (x < 0 || x > rect.width || y < 0 || y > rect.height) return
+      ripplesRef.current = [
+        ...ripplesRef.current.slice(-(MAX_RIPPLES - 1)),
+        { x, y, start: performance.now() },
+      ]
+      needsRenderRef.current = true
+    }
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true })
+    return () => window.removeEventListener('pointerdown', handlePointerDown)
+  }, [])
 
   // Mouse tracking - use window-level events since canvas is behind content
   useEffect(() => {

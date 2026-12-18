@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { DitherBand } from 'app/components/dither/dither-band'
 
 // Register ScrollTrigger
 gsap.registerPlugin(ScrollTrigger)
@@ -158,11 +159,14 @@ function LinkIcon({ type }: { type: 'github' | 'demo' | 'youtube' | 'article' })
   }
 }
 
+const CARD_ACCENTS = ['orange', 'aqua', 'yellow', 'blue', 'green', 'purple']
+
 function ProjectCard({ project, index }: { project: Project; index: number }) {
   return (
     <div
-      className="project-card p-4 rounded-lg mb-4"
+      className="project-card p-4 rounded-lg mb-4 overflow-hidden"
       data-project-index={index}
+      data-dither-root
       style={{
         backgroundColor: 'var(--gruvbox-bg1)',
         border: '1px solid var(--gruvbox-bg3)',
@@ -170,6 +174,14 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
         transform: 'translateY(30px)',
       }}
     >
+      <div className="-mx-4 -mt-4 mb-3 h-12">
+        <DitherBand
+          variant="card"
+          accent={CARD_ACCENTS[index % CARD_ACCENTS.length]}
+          seed={index * 1.3 + 0.7}
+          className="block w-full h-full"
+        />
+      </div>
       <div className="flex justify-between items-start mb-2">
         <h3 className="text-lg font-medium" style={{ color: 'var(--gruvbox-fg1)' }}>
           {project.title}
