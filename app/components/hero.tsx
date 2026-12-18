@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { AnimatedTitle } from './animated-title'
-import { DitheredBackground } from './dithered-background'
 import { DitherSwitcher } from './dither/dither-switcher'
 
 // Register ScrollTrigger once at module level
@@ -73,20 +72,6 @@ export function Hero() {
     if (!wrapper || !hero || !content) return
 
     const ctx = gsap.context(() => {
-      // Main hero scale animation - animate children, not trigger
-      // Per ScrollTrigger docs: "Avoid animating trigger elements"
-      gsap.to(hero, {
-        scrollTrigger: {
-          trigger: wrapper,
-          start: 'top top',
-          end: '+=400',
-          scrub: 1.5, // Smoother scrub with slight delay
-        },
-        scale: 0.92,
-        borderRadius: '1.5rem',
-        ease: 'none',
-      })
-
       // Parallax effect on content for depth
       gsap.to(content, {
         scrollTrigger: {
@@ -117,11 +102,7 @@ export function Hero() {
       <div
         ref={heroRef}
         className="hero-section relative h-screen overflow-hidden"
-        style={{ willChange: 'transform' }}
       >
-        {/* Dithered background */}
-        <DitheredBackground className="absolute inset-0 -z-10" />
-
         {/* Content overlay */}
         <div
           ref={contentRef}
@@ -139,11 +120,11 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Dither controls: pick a pattern, click the background for a ripple */}
+        {/* Dither controls: pick a pattern; the lava behind the page reacts to the mouse and clicks */}
         <div className="absolute bottom-6 left-6 md:left-auto md:right-10 z-20 flex flex-col items-start md:items-end gap-1">
           <DitherSwitcher />
           <span className="font-mono text-xs hero-text" style={{ color: 'var(--gruvbox-grey2)' }}>
-            move to stir · click to ripple
+            move to stir · click to heat the wax
           </span>
         </div>
       </div>

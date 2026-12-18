@@ -498,13 +498,40 @@ table {
 }
 
 .hero-content {
-  /* Semi-transparent backdrop for text readability */
+  /* Soft backdrop behind the words only, so the lava stays visible around them */
   background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--gruvbox-bg0) 85%, transparent) 0%,
-    color-mix(in srgb, var(--gruvbox-bg0) 70%, transparent) 50%,
-    color-mix(in srgb, var(--gruvbox-bg0) 50%, transparent) 100%
+    90deg,
+    color-mix(in srgb, var(--gruvbox-bg0) 78%, transparent) 0%,
+    color-mix(in srgb, var(--gruvbox-bg0) 55%, transparent) 40%,
+    transparent 75%
   );
+}
+
+@media (max-width: 700px) {
+  .hero-content {
+    background: linear-gradient(
+      180deg,
+      transparent 20%,
+      color-mix(in srgb, var(--gruvbox-bg0) 65%, transparent) 40%,
+      color-mix(in srgb, var(--gruvbox-bg0) 65%, transparent) 65%,
+      transparent 85%
+    );
+  }
+}
+
+/* Lava lamp behind the whole site. The large-viewport height keeps it from resizing
+   when a phone's address bar slides in and out */
+.lava-lamp {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  image-rendering: pixelated;
+  transition: opacity 0.2s linear;
 }
 
 .hero-text {
