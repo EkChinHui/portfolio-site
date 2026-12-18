@@ -17,6 +17,13 @@ type Project = {
 
 const projects: Project[] = [
   {
+    title: 'Enterprise AI Work Assistant',
+    description:
+      'A multi-agent AI assistant that works across email, calendar, documents and chat. As tech lead, I own its architecture and releases, lead the engineering team, and run client rollouts from cloud deployment and single sign-on to hands-on user training.',
+    tags: ['Multi-Agent', 'Claude', 'Amazon Bedrock', 'MCP', 'AWS'],
+    highlight: '2026 · Tech Lead, AI Labs at Toppan Ecquaria',
+  },
+  {
     title: 'Vinyl Roulette',
     description:
       'A handcrafted virtual turntable that randomly selects albums from your Discogs collection. Built with HTML5 Canvas featuring realistic vinyl grooves, an animated tonearm, and tactile 3D controls.',
@@ -302,8 +309,8 @@ export default function Projects() {
         className="mb-6"
         style={{ color: 'var(--gruvbox-fg0)', opacity: 0 }}
       >
-        A selection of personal and hackathon projects exploring AI, data processing,
-        and full-stack development.
+        My current work at AI Labs, followed by personal and hackathon projects
+        exploring AI, data processing, and full-stack development.
       </p>
       <div>
         {projects.map((project, index) => (

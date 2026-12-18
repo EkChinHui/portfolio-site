@@ -9,25 +9,6 @@ import { DitheredBackground } from './dithered-background'
 // Register ScrollTrigger once at module level
 gsap.registerPlugin(ScrollTrigger)
 
-function StatusBadge() {
-  return (
-    <div
-      className="status-badge inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm"
-      style={{
-        backgroundColor: 'var(--gruvbox-bg1)',
-        border: '1px solid var(--gruvbox-bg3)',
-        color: 'var(--gruvbox-fg0)',
-      }}
-    >
-      <span
-        className="status-dot w-2 h-2 rounded-full"
-        style={{ backgroundColor: 'var(--gruvbox-green)' }}
-      />
-      <span>Available for consulting</span>
-    </div>
-  )
-}
-
 function QuickStats() {
   const stats = [
     { value: '☕', label: 'Coffee Lover' },
@@ -153,9 +134,6 @@ export function Hero() {
           </h1>
           <div className="hero-text">
             <AnimatedTitle />
-          </div>
-          <div className="mt-4 mb-6">
-            <StatusBadge />
           </div>
 
           <div className="mb-8">

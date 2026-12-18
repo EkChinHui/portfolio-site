@@ -12,13 +12,13 @@ import { baseUrl } from './sitemap'
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: 'Ek Chin Hui | AI Engineering Lead',
+    default: 'Ek Chin Hui | Tech Lead, AI Labs',
     template: '%s | Ek Chin Hui',
   },
-  description: 'AI Engineering Lead specializing in generative AI, multi-agent systems, and computer vision. Building production AI solutions for enterprise and government.',
+  description: 'Tech Lead for AI Labs at Toppan Ecquaria, building enterprise multi-agent AI and leading it from architecture to client rollout.',
   openGraph: {
-    title: 'Ek Chin Hui | AI Engineering Lead',
-    description: 'AI Engineering Lead specializing in generative AI, multi-agent systems, and computer vision. Building production AI solutions for enterprise and government.',
+    title: 'Ek Chin Hui | Tech Lead, AI Labs',
+    description: 'Tech Lead for AI Labs at Toppan Ecquaria, building enterprise multi-agent AI and leading it from architecture to client rollout.',
     url: baseUrl,
     siteName: 'Ek Chin Hui',
     locale: 'en_US',

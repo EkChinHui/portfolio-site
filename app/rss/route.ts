@@ -29,7 +29,7 @@ export async function GET() {
     <channel>
         <title>Ek Chin Hui</title>
         <link>${baseUrl}</link>
-        <description>AI Engineering Lead - thoughts on AI, machine learning, and software engineering</description>
+        <description>Tech Lead, AI Labs - thoughts on AI, machine learning, and software engineering</description>
         ${itemsXml}
     </channel>
   </rss>`

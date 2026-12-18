@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react'
 
 const titles = [
-  'AI Engineering Lead',
-  'Building Multi-Agent Systems',
-  'Scaling AI Teams',
-  'RAG Architecture Designer',
+  'Tech Lead, AI Labs',
+  'Building multi-agent assistants',
+  'Leading AI engineering teams',
+  'Shipping AI to production',
 ]
 
 export function AnimatedTitle() {
