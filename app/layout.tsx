@@ -25,6 +25,20 @@ export const metadata: Metadata = {
     siteName: 'Ek Chin Hui',
     locale: 'en_US',
     type: 'website',
+    images: [
+      {
+        url: '/og',
+        width: 1200,
+        height: 630,
+        alt: 'Ek Chin Hui, Tech Lead, AI Labs',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Ek Chin Hui | Tech Lead, AI Labs',
+    description: 'Tech Lead for AI Labs at Toppan Next, building enterprise multi-agent AI and leading it from architecture to client rollout.',
+    images: ['/og'],
   },
   robots: {
     index: true,

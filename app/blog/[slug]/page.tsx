@@ -83,7 +83,7 @@ export default async function Blog(props: {
             description: metadata.summary,
             image: metadata.image
               ? `${baseUrl}${metadata.image}`
-              : `/og?title=${encodeURIComponent(metadata.title)}`,
+              : `${baseUrl}/og?title=${encodeURIComponent(metadata.title)}`,
             url: `${baseUrl}/blog/${slug}`,
             author: {
               '@type': 'Person',

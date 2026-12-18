@@ -4,10 +4,53 @@ import { Hero } from 'app/components/hero'
 import { DitheredImage } from 'app/components/dithered-image'
 import { Experience } from 'app/components/experience'
 import { DitherBand } from 'app/components/dither/dither-band'
+import { baseUrl } from 'app/sitemap'
+
+// Tells search engines who the site is about, so a search for the name can
+// show the role, employer and profiles together
+const personJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': `${baseUrl}/#person`,
+      name: 'Ek Chin Hui',
+      url: baseUrl,
+      image: `${baseUrl}/profile.jpg`,
+      jobTitle: 'Tech Lead, AI Labs',
+      worksFor: { '@type': 'Organization', name: 'Toppan Next' },
+      alumniOf: {
+        '@type': 'CollegeOrUniversity',
+        name: 'National University of Singapore',
+      },
+      knowsAbout: [
+        'Multi-agent systems',
+        'Model Context Protocol',
+        'Retrieval-augmented generation',
+        'AI governance',
+      ],
+      sameAs: [
+        'https://github.com/ekchinhui',
+        'https://linkedin.com/in/ek-chin-hui',
+      ],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${baseUrl}/#website`,
+      url: baseUrl,
+      name: 'Ek Chin Hui',
+      publisher: { '@id': `${baseUrl}/#person` },
+    },
+  ],
+}
 
 export default function Page() {
   return (
     <section>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+      />
       <Hero />
 
       <FadeIn delay={200}>
