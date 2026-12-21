@@ -18,6 +18,7 @@ Open [localhost:3000](http://localhost:3000). Run `npm run build` to check the p
 - Edit the introduction in `app/components/hero.tsx`, the biography in `app/page.tsx` and roles in `app/components/experience.tsx`. Keep the home metadata and share image in sync when changing roles.
 - Edit projects in `app/components/project-grid.tsx`. The first three also appear on the homepage. Their diagrams live in `app/components/project-visual.tsx`.
 - Add posts to `app/blog/posts/<slug>.mdx` with `title`, `publishedAt` (YYYY-MM-DD) and `summary` in the front matter. Posts feed the homepage, blog, RSS and sitemap.
+- For article screenshots, export a WebP up to 1216px wide in `app/images`. Import it below the front matter and use `<Image src={screenshot} alt="…"/>` as in `vinyl-roulette.mdx`. This reserves space and loads an appropriate size on demand. Plain Markdown image links bypass this optimisation.
 - The Gruvbox themes use CSS variables in `app/global.css`. The portrait and lava lamp share the dither utilities in `app/components/dither`.
 
 ## Interaction and release checks

@@ -1,3 +1,4 @@
+import profile from '../images/profile.webp'
 import { DitheredImage } from './dithered-image'
 
 export function Hero() {
@@ -23,7 +24,7 @@ export function Hero() {
         </div>
       </div>
       <div className="portrait">
-        <DitheredImage src="/profile.jpg" alt="Ek Chin Hui" width={280} height={280} />
+        <DitheredImage src={profile} alt="Ek Chin Hui" width={280} height={280} />
       </div>
     </header>
   )

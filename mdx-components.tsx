@@ -5,10 +5,10 @@ import { highlight } from 'sugar-high'
 import React from 'react'
 
 function Table({ data }: { data: { headers: string[]; rows: string[][] } }) {
-  let headers = data.headers.map((header, index) => (
+  const headers = data.headers.map((header, index) => (
     <th key={index}>{header}</th>
   ))
-  let rows = data.rows.map((row, index) => (
+  const rows = data.rows.map((row, index) => (
     <tr key={index}>
       {row.map((cell, cellIndex) => (
         <td key={cellIndex}>{cell}</td>
@@ -27,7 +27,7 @@ function Table({ data }: { data: { headers: string[]; rows: string[][] } }) {
 }
 
 function CustomLink(props: React.AnchorHTMLAttributes<HTMLAnchorElement>) {
-  let href = props.href || ''
+  const href = props.href || ''
 
   if (href.startsWith('/')) {
     return (
@@ -44,12 +44,21 @@ function CustomLink(props: React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return <a target="_blank" rel="noopener noreferrer" {...props} />
 }
 
-function RoundedImage(props: React.ComponentProps<typeof Image>) {
-  return <Image className="rounded-lg" {...props} />
+function RoundedImage({ alt, ...props }: React.ComponentProps<typeof Image>) {
+  const hasPreview = typeof props.src === 'object' && 'blurDataURL' in props.src && props.src.blurDataURL
+  return (
+    <Image
+      alt={alt}
+      className="rounded-lg"
+      sizes="(max-width: 668px) 91vw, 608px"
+      placeholder={hasPreview ? 'blur' : 'empty'}
+      {...props}
+    />
+  )
 }
 
 function Code({ children, ...props }: React.HTMLAttributes<HTMLElement>) {
-  let codeHTML = highlight(String(children))
+  const codeHTML = highlight(String(children))
   return <code dangerouslySetInnerHTML={{ __html: codeHTML }} {...props} />
 }
 
@@ -66,7 +75,7 @@ function slugify(str: string) {
 
 function createHeading(level: number) {
   const Heading = ({ children }: { children: React.ReactNode }) => {
-    let slug = slugify(String(children))
+    const slug = slugify(String(children))
     return React.createElement(
       `h${level}`,
       { id: slug },

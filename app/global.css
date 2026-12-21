@@ -178,8 +178,21 @@
 }
 
 .prose img {
-  /* Don't apply styles to next/image */
-  @apply m-0;
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+.prose figure {
+  margin-block: 1.75rem;
+}
+
+.prose figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--gruvbox-grey1);
 }
 
 .prose p {
@@ -700,17 +713,24 @@ table {
   width: min(92%, 18.5rem);
   margin-inline: auto;
   position: relative;
-  background: var(--gruvbox-bg0) url('/profile.jpg') center / cover;
+  background-color: var(--gruvbox-bg0);
   border-radius: 50%;
   box-shadow: 0 0 0 6px var(--gruvbox-bg0), 0 0 0 8px var(--gruvbox-fg1), 9px 11px 0 6px var(--gruvbox-orange);
 }
 
-.portrait canvas {
-  width: 100% !important;
-  height: auto !important;
+.portrait img, .portrait canvas {
+  display: block;
+  width: 100%;
+  height: auto;
   aspect-ratio: 1;
   border-radius: inherit;
-  display: block;
+}
+
+.portrait canvas {
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+  cursor: crosshair;
 }
 
 #work { scroll-margin-top: 1.5rem; }

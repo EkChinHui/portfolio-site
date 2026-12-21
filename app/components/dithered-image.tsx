@@ -1,5 +1,6 @@
 'use client'
 
+import Image, { type StaticImageData } from 'next/image'
 import { useEffect, useRef } from 'react'
 import {
   getPattern,
@@ -11,7 +12,7 @@ import {
 } from './dither/core'
 
 interface DitheredImageProps {
-  src: string
+  src: StaticImageData
   alt: string
   className?: string
   width?: number
@@ -32,11 +33,13 @@ const PALETTE_VARS = [
 const REVEAL_RADIUS = 48
 
 export function DitheredImage({ src, alt, className = '', width = 200, height = 200 }: DitheredImageProps) {
+  const imageRef = useRef<HTMLImageElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const img = imageRef.current
+    if (!canvas || !img) return
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
 
@@ -114,15 +117,15 @@ export function DitheredImage({ src, alt, className = '', width = 200, height = 
       if (!raf && !disposed) raf = requestAnimationFrame(draw)
     }
 
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
+    // Reuse the server-rendered photo, including on a warm cache.
+    const paint = () => {
       if (disposed) return
       ctx.drawImage(img, 0, 0, width, height)
       source = ctx.getImageData(0, 0, width, height)
       schedule()
     }
-    img.src = src
+    if (img.complete && img.naturalWidth) paint()
+    else img.addEventListener('load', paint, { once: true })
 
     const offTheme = onThemeChange(() => {
       palette = readVars(PALETTE_VARS)
@@ -149,6 +152,7 @@ export function DitheredImage({ src, alt, className = '', width = 200, height = 
 
     return () => {
       disposed = true
+      img.removeEventListener('load', paint)
       if (raf) cancelAnimationFrame(raf)
       offTheme()
       offPattern()
@@ -158,17 +162,23 @@ export function DitheredImage({ src, alt, className = '', width = 200, height = 
   }, [src, width, height])
 
   return (
-    <canvas
-      ref={canvasRef}
-      className={className}
-      style={{
-        width,
-        height,
-        imageRendering: 'pixelated',
-        cursor: 'crosshair',
-      }}
-      aria-label={alt}
-      role="img"
-    />
+    <>
+      {/* The WebP is already encoded at canvas resolution. Preload it directly. */}
+      <Image
+        ref={imageRef}
+        src={src}
+        alt={alt}
+        preload
+        unoptimized
+        placeholder="blur"
+      />
+      <canvas
+        ref={canvasRef}
+        width={width}
+        height={height}
+        className={className}
+        aria-hidden="true"
+      />
+    </>
   )
 }
