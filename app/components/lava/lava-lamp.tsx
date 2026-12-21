@@ -22,7 +22,7 @@ const FPS_DIM = 15
 const DESKTOP_BLOBS = 8
 const MOBILE_BLOBS = 6
 // Behind text the lava fades so the words stay easy to read
-const DIM_OPACITY = 0.35
+const DIM_OPACITY = 0.10
 const WARM_UP_SECONDS = 25
 
 const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"]'
@@ -64,15 +64,13 @@ export function LavaLamp() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pathname = usePathname()
   const isHome = pathname === '/'
-  const homeRef = useRef(isHome)
 
   // Brightness follows the page: full in the home page's opening screen, dim behind text
   useEffect(() => {
-    homeRef.current = isHome
     const canvas = canvasRef.current
     if (!canvas) return
     const update = () => {
-      const fade = isHome ? smoothstep(window.scrollY / (window.innerHeight * 0.8)) : 1
+      const fade = isHome ? smoothstep(window.scrollY / (window.innerHeight * 0.65)) : 1
       canvas.style.opacity = String(1 - (1 - DIM_OPACITY) * fade)
     }
     update()

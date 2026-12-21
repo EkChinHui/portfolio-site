@@ -1,42 +1,27 @@
-# Portfolio Blog Starter
+# Ek Chin Hui · Portfolio
 
-This is a porfolio site template complete with a blog. Includes:
+[ekchinhui.com](https://www.ekchinhui.com) is my personal site for engineering projects and technical writing. It uses Next.js 16, React 19, TypeScript, Tailwind CSS and MDX.
 
-- MDX and Markdown support
-- Optimized for SEO (sitemap, robots, JSON-LD schema)
-- RSS Feed
-- Dynamic OG images
-- Syntax highlighting
-- Tailwind v4
-- Vercel Speed Insights / Web Analytics
-- Geist font
+## Local development
 
-## Demo
+Use Node.js 22 and npm. No credentials are required to run the portfolio locally.
 
-https://portfolio-blog-starter.vercel.app
-
-## How to Use
-
-You can choose from one of the following two methods to use this repository:
-
-### One-Click Deploy
-
-Deploy the example using [Vercel](https://vercel.com?utm_source=github&utm_medium=readme&utm_campaign=vercel-examples):
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/vercel/examples/tree/main/solutions/blog&project-name=blog&repository-name=blog)
-
-### Clone and Deploy
-
-Execute [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app) with [pnpm](https://pnpm.io/installation) to bootstrap the example:
-
-```bash
-pnpm create next-app --example https://github.com/vercel/examples/tree/main/solutions/blog blog
+```sh
+npm ci
+npm run dev
 ```
 
-Then, run Next.js in development mode:
+Open [localhost:3000](http://localhost:3000). Run `npm run build` to check the production build and `npx tsc --noEmit` for a separate type check.
 
-```bash
-pnpm dev
-```
+## Updating the site
 
-Deploy it to the cloud with [Vercel](https://vercel.com/templates) ([Documentation](https://nextjs.org/docs/app/building-your-application/deploying)).
+- Edit the introduction in `app/components/hero.tsx`, the biography in `app/page.tsx` and roles in `app/components/experience.tsx`. Keep the home metadata and share image in sync when changing roles.
+- Edit projects in `app/components/project-grid.tsx`. The first three also appear on the homepage. Their diagrams live in `app/components/project-visual.tsx`.
+- Add posts to `app/blog/posts/<slug>.mdx` with `title`, `publishedAt` (YYYY-MM-DD) and `summary` in the front matter. Posts feed the homepage, blog, RSS and sitemap.
+- The Gruvbox themes use CSS variables in `app/global.css`. The portrait and lava lamp share the dither utilities in `app/components/dither`.
+
+## Interaction and release checks
+
+Move the pointer over the portrait to reveal the photo. Move or click on the lava lamp to stir or heat it. The navigation includes a pause control and a theme switch. The lamp starts paused when reduced motion is requested unless a visitor has saved a preference.
+
+Check both themes, keyboard navigation, 320px screens, project links and `/og?title=Projects` before release. The GitHub Actions workflow builds and publishes a container image to GHCR on pushes to `main`.

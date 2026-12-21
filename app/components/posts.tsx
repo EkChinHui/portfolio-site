@@ -1,48 +1,26 @@
 import Link from 'next/link'
-import { formatDate, getBlogPosts, getReadingTime } from 'app/blog/utils'
+import { getBlogPosts, getReadingTime } from 'app/blog/utils'
 
-export function BlogPosts() {
-  let allBlogs = getBlogPosts()
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
+})
+
+export function BlogPosts({ limit }: { limit?: number }) {
+  const posts = getBlogPosts()
+    .sort((a, b) => Date.parse(b.metadata.publishedAt) - Date.parse(a.metadata.publishedAt))
+    .slice(0, limit)
 
   return (
-    <div>
-      {allBlogs
-        .sort((a, b) => {
-          if (
-            new Date(a.metadata.publishedAt) > new Date(b.metadata.publishedAt)
-          ) {
-            return -1
-          }
-          return 1
-        })
-        .map((post) => (
-          <Link
-            key={post.slug}
-            className="blog-post-card flex flex-col space-y-1 mb-4"
-            href={`/blog/${post.slug}`}
-          >
-            <div className="w-full flex flex-col md:flex-row space-x-0 md:space-x-2">
-              <p
-                className="w-[100px] tabular-nums shrink-0"
-                style={{ color: 'var(--gruvbox-grey1)' }}
-              >
-                {formatDate(post.metadata.publishedAt, false)}
-              </p>
-              <p
-                className="tracking-tight"
-                style={{ color: 'var(--gruvbox-fg1)' }}
-              >
-                {post.metadata.title}
-              </p>
-              <p
-                className="tabular-nums shrink-0 md:ml-auto"
-                style={{ color: 'var(--gruvbox-grey1)' }}
-              >
-                {getReadingTime(post.slug)}
-              </p>
-            </div>
-          </Link>
-        ))}
+    <div className="post-list">
+      {posts.map(({ slug, metadata }) => (
+        <Link key={slug} className="blog-post-card" href={`/blog/${slug}`}>
+          <span>{metadata.title}</span>
+          <span className="post-meta">
+            <time dateTime={metadata.publishedAt}>{dateFormat.format(new Date(metadata.publishedAt))}</time>
+            <span aria-hidden="true"> · </span>{getReadingTime(slug)}
+          </span>
+        </Link>
+      ))}
     </div>
   )
 }

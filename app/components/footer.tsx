@@ -15,63 +15,27 @@ function ArrowIcon() {
   )
 }
 
+const links = [
+  ['Email', 'mailto:ekchinhui@gmail.com'],
+  ['LinkedIn', 'https://linkedin.com/in/ek-chin-hui'],
+  ['GitHub', 'https://github.com/ekchinhui'],
+  ['RSS', '/rss'],
+]
+
 export default function Footer() {
   return (
-    <footer className="mb-16">
-      <ul
-        className="font-sm mt-8 flex flex-col space-x-0 space-y-2 md:flex-row md:space-x-4 md:space-y-0"
-        style={{ color: 'var(--gruvbox-grey1)' }}
-      >
-        <li>
-          <a
-            className="social-link flex items-center"
-            rel="noopener noreferrer"
-            target="_blank"
-            href="/rss"
-            style={{ color: 'var(--gruvbox-grey2)' }}
-          >
-            <ArrowIcon />
-            <p className="ml-2 h-7">rss</p>
-          </a>
-        </li>
-        <li>
-          <a
-            className="social-link flex items-center"
-            rel="noopener noreferrer"
-            target="_blank"
-            href="https://github.com/ekchinhui"
-            style={{ color: 'var(--gruvbox-grey2)' }}
-          >
-            <ArrowIcon />
-            <p className="ml-2 h-7">github</p>
-          </a>
-        </li>
-        <li>
-          <a
-            className="social-link flex items-center"
-            rel="noopener noreferrer"
-            target="_blank"
-            href="https://linkedin.com/in/ek-chin-hui"
-            style={{ color: 'var(--gruvbox-grey2)' }}
-          >
-            <ArrowIcon />
-            <p className="ml-2 h-7">linkedin</p>
-          </a>
-        </li>
-        <li>
-          <a
-            className="social-link flex items-center"
-            href="mailto:ekchinhui@gmail.com"
-            style={{ color: 'var(--gruvbox-grey2)' }}
-          >
-            <ArrowIcon />
-            <p className="ml-2 h-7">email</p>
-          </a>
-        </li>
+    <footer>
+      <h2>Get in touch</h2>
+      <ul>
+        {links.map(([label, href]) => (
+          <li key={href}>
+            <a className="social-link" href={href}>
+              <ArrowIcon /> {label}
+            </a>
+          </li>
+        ))}
       </ul>
-      <p className="mt-8" style={{ color: 'var(--gruvbox-grey0)' }}>
-        © {new Date().getFullYear()} Ek Chin Hui
-      </p>
+      <p>© {new Date().getFullYear()} Ek Chin Hui</p>
     </footer>
   )
 }

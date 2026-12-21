@@ -10,7 +10,7 @@ interface PageTransitionProps {
 }
 
 export function PageTransition({ children }: PageTransitionProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLElement>(null)
   const pathname = usePathname()
   const isFirstRender = useRef(true)
 
@@ -38,8 +38,8 @@ export function PageTransition({ children }: PageTransitionProps) {
   }, [pathname])
 
   return (
-    <div ref={containerRef} id="main-content" tabIndex={-1} className="page-transition-container">
+    <main ref={containerRef} id="main-content" tabIndex={-1} className="page-transition-container">
       {children}
-    </div>
+    </main>
   )
 }

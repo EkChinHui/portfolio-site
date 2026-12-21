@@ -23,8 +23,9 @@ const PALETTE_VARS = [
   '--gruvbox-bg1',
   '--gruvbox-bg2',
   '--gruvbox-fg0',
-  '--gruvbox-orange',
-  '--gruvbox-grey1',
+  '--portrait-shadow',
+  '--portrait-warm',
+  '--portrait-mid',
 ]
 
 // Radius, in image pixels, of the clear patch that follows the cursor

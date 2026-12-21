@@ -15,7 +15,7 @@ const roles: Role[] = [
 
 export function Experience() {
   return (
-    <div className="my-8">
+    <section>
       <h2 className="mb-4 text-xl font-semibold tracking-tighter">Experience</h2>
       <div className="relative pl-6" data-dither-root>
         <DitherBand
@@ -23,11 +23,11 @@ export function Experience() {
           accent="orange"
           pixel={2}
           className="absolute left-0 top-1 bottom-1 block"
-          style={{ width: 6 }}
+          style={{ width: 6, height: '100%' }}
         />
         <ol className="space-y-5">
           {roles.map((role) => (
-            <li key={role.title} className="flex justify-between gap-4">
+            <li key={role.title} className="experience-row">
               <div>
                 <p className="font-medium" style={{ color: 'var(--gruvbox-fg1)' }}>
                   {role.title}
@@ -46,6 +46,6 @@ export function Experience() {
           ))}
         </ol>
       </div>
-    </div>
+    </section>
   )
 }
