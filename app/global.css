@@ -346,6 +346,37 @@ table {
   transform: translateY(1px);
 }
 
+/* Leave anchor history and focus to the browser. Only the work jump glides. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#work:target) {
+    scroll-behavior: smooth;
+  }
+
+  .explore-work svg {
+    animation: point-down 1.25s ease-in-out 0.4s 2;
+  }
+
+  .explore-work:focus-visible svg {
+    animation: point-down 0.85s ease-in-out infinite;
+  }
+
+  @media (hover: hover) {
+    .explore-work:hover svg {
+      animation: point-down 0.85s ease-in-out infinite;
+    }
+  }
+
+  .btn.explore-work:active {
+    transform: translateY(2px) scale(0.96);
+    transition-duration: 70ms;
+  }
+}
+
+@keyframes point-down {
+  0%, 65%, 100% { transform: translateY(0); }
+  35% { transform: translateY(4px); }
+}
+
 /* Hero buttons */
 .btn {
   display: inline-flex;
@@ -863,6 +894,6 @@ table {
   .section-break { margin: 2.5rem 0; }
   .about, .site-shell footer { margin-top: 2.5rem; }
   .section-heading { margin-bottom: 1rem; }
-  .btn { padding-inline: 0.75rem; }
+  .btn { padding-inline: clamp(0.5rem, 3vw, 0.75rem); }
   .scroll-top-btn { right: 0.7rem; bottom: 0.7rem; }
 }

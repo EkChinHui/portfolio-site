@@ -34,7 +34,7 @@ const projects: Project[] = [
     description: 'Can’t decide what to play? Spin a record from your Discogs collection on a virtual turntable. I drew the grooves, tonearm and controls from scratch with Canvas.',
     tags: ['TypeScript', 'Canvas', 'React', 'Discogs API'],
     links: [
-      ['Live demo', 'https://ekchinhui.github.io/vinyl-roulette/'],
+      ['Watch demo', 'https://github.com/user-attachments/assets/c341c3e7-4e83-42e2-b21f-c7c8d466a6db'],
       ['Source code', 'https://github.com/EkChinHui/vinyl-roulette'],
       ['Read article', '/blog/vinyl-roulette'],
     ],

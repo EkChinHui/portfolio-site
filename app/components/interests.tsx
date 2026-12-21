@@ -23,8 +23,8 @@ export function Interests() {
           <path fill="var(--gruvbox-orange)" d="M6 5h4v1h1v4h-1v1H6v-1H5V6h1z" />
           <path fill="var(--gruvbox-bg0)" d="M7 7h2v2H7zM3 3h2v1H4v1H3zm8 9h1v-1h1v2h-2z" />
         </svg>
-        <a className="text-link" href="https://ekchinhui.github.io/vinyl-roulette/doublechins">
-          My record collection <span aria-hidden="true">→</span>
+        <a className="text-link" href="https://www.discogs.com/user/doublechins">
+          My Discogs profile <span aria-hidden="true">→</span>
         </a>
       </li>
     </ul>
