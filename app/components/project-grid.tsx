@@ -45,7 +45,7 @@ const projects: Project[] = [
     description: 'A map for Singapore families comparing secondary schools. A Python scraper collects cut-off points for about 140 schools. Parents can filter by score, school type and distance.',
     tags: ['Python', 'React', 'Web scraping'],
     links: [
-      ['Live demo', 'https://ekchinhui.github.io/s1-helper/'],
+      ['Live demo', 'https://s1.ekchinhui.com/'],
       ['Source code', 'https://github.com/EkChinHui/s1-helper'],
       ['Read article', '/blog/s1-helper'],
     ],
