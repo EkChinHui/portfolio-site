@@ -188,7 +188,10 @@ function mapFor(rx,ry){
  return maps[key]={w,h,r,turn,light,sheet,g,image};
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-const vinyls={black:['#161514','#262422','#504945','#a08f7d','#fff1cd'].map(rgb)};
+const vinyls={
+ black:['#161514','#262422','#504945','#a08f7d','#fff1cd'].map(rgb),
+ navy:['#0f111d','#191e38','#2d3861','#7f8cb5','#fff1cd'].map(rgb)
+};
 // Fine uneven streaks pressed into the grooves. They turn with the record.
 const streaks=Float32Array.from({length:97*128},(_,i)=>{const v=Math.sin(i*127.1+(i%97)*3.7)*43758.5;return v-Math.floor(v)});
 const specks=Array.from({length:230},(_,i)=>({r:.42+.55*((i*.7548777)%1),turn:(i*.5698403)%1,t:.12+.8*((i*.31831)%1),big:i%6===0}));

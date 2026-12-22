@@ -92,6 +92,25 @@ const instruments={
   }
   shape(n,.42,long,.28);return n;
  },
+ // One player, close by: the bow bites, then the vibrato opens.
+ cello(m,long,loud,random){
+  const f=hertz(m),n=samples(Math.min(long+.4,7)),shine=Math.min(.4,TAU*(850+1.6*f)/RATE),start=random()*TAU;
+  let p=random(),a=0,b=0,air=0;
+  for(let i=0;i<n;i++){
+   const t=i/RATE,step=f*(1+.0042*Math.min(1,Math.max(0,t-.18)*2.4)*Math.sin(TAU*5.2*t+start))/RATE;
+   p+=step;if(p>=1)p--;
+   let saw=2*p-1;
+   if(p<step){const u=p/step;saw-=u+u-u*u-1}else if(p>1-step){const u=(p-1)/step;saw-=u*u+u+u+1}
+   a+=shine*(saw-a);b+=shine*(a-b);air+=.12*((random()*2-1)-air);
+   note[i]=loud*(.44*b+.02*air)*(.84+.16*Math.sin(Math.PI*Math.min(1,t/long)));
+  }
+  shape(n,.065,long,.11);return n;
+ },
+ harp(m,long,loud){
+  const f=hertz(m),n=samples(Math.min(long+1.3,6)),life=1.9*(262/f)**.5;
+  partial(f,.44*loud,life*.4,life,n);partial(2*f,.2*loud,life*.25,life*.6,n);partial(3*f,.09*loud,life*.12,life*.35,n);partial(4*f,.04*loud,life*.06,life*.2,n);
+  shape(n,.002,long+.7,.4);return n;
+ },
  // A breathy clarinet: mostly odd partials.
  reed(m,long,loud,random){return blown(m,long,loud,random,[1,.05,.34,.03,.1,.01,.03],.055,.012)},
  flute(m,long,loud,random){return blown(m,long,loud,random,[1,.24,.07,.02],.07,.03)},
@@ -121,7 +140,7 @@ function hiss(d,loud,random,high,low,env){
  for(let i=0;i<n;i++){const w=random()*2-1;a+=high*(w-a);b+=low*(a-b);note[i]=(a-b)*loud*4*env(i/RATE,d)}
  shape(n,.002,d,.01);return n;
 }
-const send={piano:.24,tines:.2,vibes:.34,celesta:.36,guitar:.2,bass:.04,strings:.38,reed:.3,flute:.34,kick:.03,brush:.12,swish:.1,shaker:.1};
+const send={cello:.34,harp:.36,piano:.24,tines:.2,vibes:.34,celesta:.36,guitar:.2,bass:.04,strings:.38,reed:.3,flute:.34,kick:.03,brush:.12,swish:.1,shaker:.1};
 // A small wooden room: eight damped combs and four allpasses a side.
 function room(input,out,spread){
  const combs=[809,862,927,984,1031,1082,1130,1173].map(n=>({line:new Float32Array(n+spread),i:0,low:0}));

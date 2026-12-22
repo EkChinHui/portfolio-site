@@ -6,7 +6,7 @@ let d=freshDeck(),hints=true,paused=calm.matches,clock=0,lit=true,squeak=0;
 let pick=0,flick=0,taken=null,letter='A',place='crate',hand=null;
 let queue=[],glide=null,drag=null,loose=null,hot=null;
 let notice='',noticeFor=0,sparkFor=0,vu=[0,0],slowVu=[0,0],slowFor=0,ready='';
-let played={},nudged=false,asked=false,dusts={},cuts={},looks={};
+let played={},sped={},nudged=false,asked=false,dusts={},cuts={},looks={};
 const keys=new Set();
 const recordOf=id=>records.find(r=>r.id===id);
 const current=()=>taken===null?null:records[taken];
@@ -79,7 +79,7 @@ function autoBrush(){
 }
 function setKnob(speed){
  if(d.knob===speed)return;
- d.knob=speed;ping(speed?310:220,.07,'triangle',.05);
+ d.knob=speed;if(place==='deck')sped[current().id]=true;ping(speed?310:220,.07,'triangle',.05);
 }
 function toggleLever(){
  if(busy())return;
@@ -163,6 +163,8 @@ function heldKeys(dt){
 
 // ---- What to do next, one thing at a time ----
 const overGap=()=>overRecord(d)&&gapAt(d.side,radiusAt(d.swing))>=0;
+// Say so once. After that, playing it at the wrong speed is a choice.
+const wrongSpeed=()=>d.knob&&d.knob!==current().rpm&&!sped[current().id];
 function suggest(){
  if(busy()||place==='hand'||place==='moving')return;
  if(place==='crate')return ['crate',records.length>1?'FLICK, THEN TAP ONE':'TAKE A RECORD OUT'];
@@ -172,6 +174,7 @@ function suggest(){
   if(!sound&&!asked)return ['speaker','TAP FOR SOUND'];
   if(d.groove>d.side.lock-.5)return ['lever','LIFT THE ARM'];
   if(!d.knob)return ['k'+current().rpm,'SET IT TO '+current().rpm];
+  if(wrongSpeed())return ['k'+current().rpm,'THIS ONE IS A '+current().rpm];
   if(!nudged&&trackAt(d.side,d.groove)>=0&&d.groove-d.side.tracks[trackAt(d.side,d.groove)].g0>4)return ['record','TRY DRAGGING THE RECORD'];
   return;
  }
@@ -181,6 +184,7 @@ function suggest(){
  }
  if(played[sideKey()]&&!played[current().id+other(letter)])return ['label','FLIP IT OVER'];
  if(!d.knob)return ['k'+current().rpm,'TURN IT TO '+current().rpm];
+ if(wrongSpeed())return ['k'+current().rpm,'THIS ONE IS A '+current().rpm];
  if(d.brush)return ['','SWEEP IN AND OUT'];
  if(dustLeft(d)>.26)return ['brush','BRUSH OFF THE DUST'];
  return ['arm','SWING THE ARM ACROSS'];
@@ -195,7 +199,7 @@ const touchy=matchMedia('(pointer:coarse)');
 // Fingers get a little more room than the part that is drawn.
 const least=v=>Math.max(v,Math.min(touchy.matches?40:24,40)/Math.max(.5,cssScale()));
 const parts=[
- {id:'crate',name:()=>place!=='crate'&&records.length===1?'Put the record back':records.length>1?'Crate: '+records[pick].title+' by '+records[pick].artist:'Take out '+records[0].title,keys:'Enter to take it out'+(records.length>1?', arrows to flick':''),
+ {id:'crate',name:()=>place!=='crate'&&records.length===1?'Put the record back':records.length>1?'Crate: '+records[pick].title+' by '+records[pick].artist:'Take out '+records[0].title,keys:records.length>1?'← → flick, Enter takes it out':'Enter',
   box:()=>{const [x,y]=plan().crate;return [x,y+4,94,70]},
   tap(){if(place!=='crate'&&records.length===1)return !busy()&&fileAway();takeOut(pick)},
   move(p){flick=clamp((p.x-drag.x)/40,-1,1)},
@@ -505,14 +509,14 @@ function soundIcon(){
 $('#sound').onclick=switchSound;
 $('#reset').onclick=()=>{
  d=freshDeck();queue=[];glide=drag=hand=taken=null;place='crate';letter='A';pick=0;flick=0;lit=true;
- played={};nudged=asked=false;dusts={};notice='';noticeFor=0;keys.clear();dirty();paint();ping();
+ played={};sped={};nudged=asked=false;dusts={};notice='';noticeFor=0;keys.clear();dirty();paint();ping();
 };
 $('#hints').onclick=()=>{hints=!hints;$('#hints').setAttribute('aria-pressed',hints);$('#hints span').textContent=hints?'Hints on':'Hints off'};
 // The log below the scene comes from the same list as the crate.
 const chev=()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.innerHTML='<use href="#chev"/>';return svg};
 for(const r of [...records].reverse()){
  const item=document.createElement('details'),head=document.createElement('summary'),by=document.createElement('span'),text=document.createElement('p');
- by.textContent=r.artist+' · '+r.rpm;head.append(r.title+' ',by,chev());
+ by.textContent=r.artist+' · '+r.rpm;head.append([r.title,r.edition].filter(Boolean).join(': ')+' ',by,chev());
  text.textContent=[r.why,r.note,r.music&&'The music here is '+r.music+', written for this page. It borrows the mood and leaves the songs alone.'].filter(Boolean).join(' ');
  item.append(head,text);$('#log h2').after(item);
 }

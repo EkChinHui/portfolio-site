@@ -2,24 +2,26 @@
 // the needle's levels alone move the meters.
 let ac=null,out=null,needleNode=null,sound=false,starting=null;
 const pressed={},waiting=[];
-let presser=null;
+let presser=null,owed=0;
 // Presses both sides in the background, the one on top first.
 function pressRecord(record){
  if(!presser){
   try{presser=new Worker('press.js')}catch{return}
   presser.onmessage=({data})=>{
-   const {id,side,i,left,right,levels,rate}=data,key=id+side,cut=sideOf(id,side);
+   const {id,side,i,left,right,levels,rate}=data,key=id+side,cut=sideOf(id,side);owed--;
    (pressed[key]??=[])[i]=levels;
    const track={type:'track',key,g0:cut.tracks[i].g0,left,right,rate};
    if(needleNode)needleNode.port.postMessage(track,[left.buffer,right.buffer]);else waiting.push(track);
    freshLook(key);
   };
  }
- for(const side of ['A','B'])if(!pressed[record.id+side]){pressed[record.id+side]=[];presser.postMessage({id:record.id,side})}
+ for(const side of ['A','B'])if(!pressed[record.id+side]){pressed[record.id+side]=[];owed+=songs[record.id][side].length;presser.postMessage({id:record.id,side})}
 }
 // Keep one record's audio at a time, so a phone never holds the whole crate.
 function forgetOthers(id){
  const keep=[id+'A',id+'B'];
+ // Half a pressing is no use, so stop the plant and start again on the new one.
+ if(owed&&!pressed[id+'A']){presser.onmessage=null;presser.terminate();presser=null;owed=0}
  for(const key of Object.keys(pressed))if(!keep.includes(key))delete pressed[key];
  for(let i=waiting.length;i--;)if(!keep.includes(waiting[i].key))waiting.splice(i,1);
  needleNode?.port.postMessage({type:'forget',keep});

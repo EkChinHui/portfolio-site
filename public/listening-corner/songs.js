@@ -46,6 +46,53 @@ const songs={
      'A4:1 C5:1 G5:1.5 E5:.5 G5:1 E5:.5 C#5:.5 D5:2 r:.5 F5:.5 A5:1 D5:1.5 C5:.5 Db5:1.5 F5:.5 G5:2 '+
      'C5:2 F5:1 E5:1 D5:1 Bb4:1 G4:1 E5:1 F5:4'}
   ]
+ },
+ // Night music: a cello, a harp, and a little swing.
+ bewitched:{
+  A:[
+   {bpm:63,meter:4,style:'dream',lead:'cello',strings:[4,11],
+    chords:'Emaj9 C#m9 F#m9 B9sus G#m7 C#7b9 F#m9 Am6 E/G#+Gdim7 F#m7+B7b9 Emaj9',
+    tune:'r:1 B3:1 G#3:1 F#3:1 E3:1.5 G#3:.5 D#4:2 r:.5 C#4:.5 E4:1 A3:1 G#3:1 F#3:2.5 E3:.5 F#3:1 '+
+     'B3:1.5 D#4:.5 F#4:2 F4:1 D4:1 B3:1 G#3:1 A3:2 C#4:1 G#4:1 F#4:1.5 E4:.5 C4:2 '+
+     'B3:1 E4:1 C#4:1 A#3:1 A3:1 C#4:1 D#4:1 C4:1 B3:4'},
+   {bpm:120,meter:4,style:'swing',lead:'reed',bass:true,brushes:true,
+    chords:'Bb6 G7 Cm7 F9 Dm7 G7b9 Cm7 F7 Bb7 Eb6 Ebm6 Bb/F G7 C9 Cm7 F7 Bb6+Bdim7 Cm7+F7 Bb6 Bb6',
+    tune:'D5:1 F5:2t G5:1t r:1 D5:1 F5:2t D5:1t B4:1 r:2 C5:1 Eb5:2t F5:1t G5:1 Bb5:1 A5:2 r:1 G5:2t F5:1t '+
+     'A5:2t F5:1t D5:2 r:1 Ab5:2t F5:1t D5:1 B4:2 r:1 C5:2t D5:1t Eb5:1 G5:1 F5:3 r:1 '+
+     'r:1 D5:1 F5:1 Ab5:1 G5:2t Bb5:1t G5:2 r:1 r:1 Eb5:1 Gb5:1 C6:1 Bb5:3 r:1 '+
+     'B5:2t A5:1t G5:1 F5:1 D5:1 E5:2 D5:1 Bb4:1 G5:2t F5:1t Eb5:1 D5:1 C5:1 A4:1 C5:1 Eb5:1 G5:1 '+
+     'F5:2 D5:1 Ab5:1 G5:1 Eb5:1 C5:1 A4:1 Bb4:2 r:2 r:1 D5:1 G5:2'},
+   {bpm:108,meter:3,style:'waltz',strum:'harp',lead:'flute',bass:true,strings:[8,23],
+    chords:'Gm GmM7/F# Gm7/F Gm6/E Ebmaj7 Cm7 Am7b5 D7b9 Gm C9 Fmaj7 Bbmaj7 Ebmaj7 Am7b5 D7b9 Gm Cm7 F7 Bbmaj7 Ebmaj7 Am7b5 D7b9 Gm6 Gm6',
+    tune:'D5:2 G5:1 F#5:2 D5:1 F5:1.5 D5:.5 Bb4:1 E5:3 Eb5:1 G5:1 D6:1 C6:2 G5:1 Eb5:1 G5:1 A5:1 F#5:3 '+
+     'r:1 G5:1 Bb5:1 D6:2 Bb5:1 A5:2 E5:1 D5:1 F5:1 A5:1 G5:3 r:1 C5:1 Eb5:1 C6:1.5 A5:.5 F#5:1 G5:3 '+
+     'Eb5:1 D5:1 C5:1 A5:2 F5:1 A5:1 F5:1 D5:1 G5:2 Bb5:1 A5:1.5 G5:.5 Eb5:1 D5:1 Eb5:1 F#5:1 G5:3 D5:3'},
+   {bpm:66,meter:4,style:'late',lead:'piano',bass:true,brushes:true,strings:[6,11],
+    chords:'Amaj7 F#m9 Bm7 E9sus C#m7 F#7b9 Bm7 Dm6 A/E+F#7 Bm7+E7b9 Amaj9',
+    tune:'r:1 E5:.5 G#5:.5 C#6:1 B5:1 A5:1.5 G#5:.5 E5:2 r:.5 D5:.5 F#5:1 A5:1 F#5:1 B4:1 D5:1 F#5:2 '+
+     'G#5:1.5 F#5:.5 E5:1 B4:1 C#5:1 A#4:1 G5:1 E5:1 D5:2 F#5:1 B5:1 A5:1 B5:1 F5:1 D5:1 '+
+     'C#5:1 E5:1 F#5:1 A#5:1 B5:1 F#5:1 D5:1 F5:1 E5:4'}
+  ],
+  B:[
+   {bpm:120,meter:4,style:'bossa',lead:'vibes',bass:true,brushes:true,strings:[8,18],
+    chords:'Am7 D9 Gmaj7 Cmaj7 F#m7b5 B7b9 Em9 Em9 Am7 D9 Bm7 E7b9 Am7 Cm6 G/B Bbdim7 Am7 D7b9 G6 G6',
+    tune:'r:.5 C5:.5 E5:1 G5:1 E5:1 F#5:2.5 E5:.5 C5:1 D5:1 B4:3 r:1 E5:1 G5:1 B5:1 '+
+     'A5:1.5 C6:.5 A5:1 E5:1 D#5:2 F#5:1 A5:1 G5:4 r:2 F#5:1 D5:1 '+
+     'E5:1.5 C5:.5 A4:1 C5:1 E5:2 F#5:1 C6:1 B5:1.5 A5:.5 F#5:2 G#5:1 F5:1 D5:1 B4:1 '+
+     'C5:1 E5:1 A5:2 r:1 G5:1 Eb5:1 C5:1 D5:1.5 B4:.5 G5:2 E5:1 G5:1 E5:1 C#5:1 C5:2 E5:2 F#5:1 A5:1 Eb5:1 C5:1 B4:4 r:4'},
+   {bpm:54,meter:4,style:'ballad',lead:'piano',
+    chords:'Dbmaj9 Bbm9 Gbmaj7 Gbm6 Fm7 Bb7b9 Ebm9 Ab9sus+Ab7b9 Dbmaj9',
+    tune:'r:1 Ab4:1 C5:1 Eb5:1 Db5:2.5 C5:.5 Ab4:1 Bb4:1 Db5:1 F5:1.5 Db5:.5 Eb5:2 Db5:1 A4:1 '+
+     'C5:1.5 Eb5:.5 Ab5:2 F5:1 D5:1 Cb5:1 Ab4:1 Gb5:2 F5:1 Db5:1 Db5:1 Bb4:1 C5:1 A4:1 Ab4:4'},
+   {bpm:58,meter:4,style:'triplets',lead:'cello',bass:true,brushes:true,strings:[4,10],
+    chords:'Ebmaj7 Gm7 Cm7 Abmaj7+Abm6 Eb/G C7b9 Fm7 Bb7 Abm6 Ebadd9',
+    tune:'Bb3:2t C4:1t D4:2 Bb3:1 G3:1 Bb3:1 F4:2 Eb4:2t D4:1t C4:1 G3:2 C4:1 Eb4:1 F4:1 Cb4:1 '+
+     'Bb3:2 Eb4:1 G4:1 G4:2t E4:1t Db4:1 Bb3:2 Ab3:1 C4:1 Eb4:1 Ab4:1 F4:2 D4:1 Ab3:1 Cb4:1 Eb4:1 F4:1 Eb4:1 Bb3:4'},
+   {bpm:60,meter:3,style:'dream',lead:'celesta',strings:[4,14],
+    chords:'Abadd9 Fm7 Dbmaj7 Eb7sus Ab/C F7b9 Bbm9 Eb9sus Dbmaj7 Dbm6 Ab/C Bbm7 Eb7b9 Abadd9',
+    tune:'C5:1 Eb5:1 Bb5:1 Ab5:2 Eb5:1 F5:1 Ab5:1 F5:1 Eb5:1.5 Db5:.5 Bb4:1 C5:2 Ab5:1 Gb5:1 Eb5:1 A4:1 F5:1 C5:1 Db5:1 '+
+     'F5:3 Ab5:1.5 F5:.5 C5:1 Bb5:1 Ab5:1 E5:1 Eb5:2 C5:1 Db5:1 Bb4:1 Ab4:1 G4:1 Db5:1 E5:1 Eb5:3'}
+  ]
  }
 };
 const steps={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
@@ -55,7 +102,7 @@ const pitch=name=>{
 };
 const qualities={'':[0,4,7],m:[0,3,7],6:[0,4,7,9],m6:[0,3,7,9],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],
  9:[0,4,10,14],m9:[0,3,10,14],maj9:[0,4,11,14],add9:[0,4,7,14],sus:[0,5,7],'7sus':[0,5,7,10],'9sus':[0,5,10,14],
- '7b9':[0,4,10,13],dim7:[0,3,6,9],'maj7#11':[0,4,7,11,18]};
+ '7b9':[0,4,10,13],dim7:[0,3,6,9],'maj7#11':[0,4,7,11,18],m7b5:[0,3,6,10],mM7:[0,3,7,11]};
 function chord(name){
  const [main,under]=name.split('/'),[,root,kind]=main.match(/^([A-G][#b]?)(.*)$/);
  if(!qualities[kind])throw new Error('Unknown chord '+name);
@@ -70,7 +117,7 @@ function clockOf(song){
 const songSeconds=song=>clockOf(song).seconds;
 // Turns a song into a list of notes: {inst, midi, at, long, loud, pan}.
 function perform(song,random){
- const {bars,beats,at}=clockOf(song),{meter,style}=song,notes=[];
+ const {bars,beats,at}=clockOf(song),{meter,style}=song,strum=song.strum??'guitar',all=song.chords.split(' '),notes=[];
  const add=(inst,midi,beat,length,loud,pan=0,loose=.007)=>{
   const start=Math.max(0,at(beat)+(random()-.5)*2*loose);
   notes.push({inst,midi,at:start,long:at(beat+length)-at(beat),loud:loud*(1+(random()-.5)*.12),pan});
@@ -90,7 +137,7 @@ function perform(song,random){
   return last;
  };
  const near=(tone,low)=>{let m=(tone%12+12)%12;while(m<low)m+=12;return m};
- song.chords.split(' ').forEach((names,bar)=>{
+ all.forEach((names,bar)=>{
   const parts=names.split('+'),span=meter/parts.length;
   parts.forEach((name,i)=>{
    const {tones,bass}=chord(name),b=bar*meter+i*span,k=swell(b),low=near(bass,style==='ballad'||style==='still'?36:33);
@@ -102,9 +149,9 @@ function perform(song,random){
     else for(let n=1;n<span*2;n++)add('piano',v[[0,1,2,1,3,2,1,2][n]%v.length],b+n/2,Math.min(1.5,span-n/2),(n%2?.24:.3)*k,-.12+.05*(n%3));
    }
    if(style==='waltz'){
-    add('guitar',low+12,b,2.8,.5*k,-.25);
-    if(!end)for(const n of [1,2])v.slice(-3).forEach((m,j)=>add('guitar',m+(m<57?12:0),b+n+j*.02,.9,(n===1?.32:.26)*k,.22));
-    else v.forEach((m,j)=>add('guitar',m,b+j*.12,2.8,.3*k,.2));
+    add(strum,low+12,b,2.8,.5*k,-.25);
+    if(!end)for(const n of [1,2])v.slice(-3).forEach((m,j)=>add(strum,m+(m<57?12:0),b+n+j*.02,.9,(n===1?.32:.26)*k,.22));
+    else v.forEach((m,j)=>add(strum,m,b+j*.12,2.8,.3*k,.2));
    }
    if(style==='late'){
     v.forEach((m,n)=>add('tines',m,b+n*.02,span*.6,.32*k,.2));
@@ -119,6 +166,17 @@ function perform(song,random){
     if(end)v.forEach((m,n)=>add('piano',m,b+n*.1,span,.3*k,-.15));
     else for(let n=0;n<span*3;n++)v.slice(-3).forEach(m=>add('piano',m,b+n/3,.34,(n%3?.17:.24)*k,-.15,.004));
    }
+   if(style==='dream'){
+    // The harp climbs through the chord and drifts back down.
+    const reach=[...v,...v.map(m=>m+12)],path=span>3?[0,2,4,6,5,3,1]:span>2?[0,2,4,5,3]:[0,2,4];
+    add('harp',low,b,span,.44*k,-.3);
+    if(end)reach.forEach((m,n)=>add('harp',m,b+.3+n*.13,span,.26*k,-.3+.08*n));
+    else path.forEach((p,n)=>add('harp',reach[p%reach.length],b+(n+1)/2,1.5,(n%2?.24:.3)*k,-.3+.08*p));
+   }
+   if(style==='swing'){
+    if(end)v.forEach((m,j)=>add('guitar',m,b+j*.05,2.5,.3*k,.25));
+    else for(let n=0;n<span;n++)v.slice(-3).forEach((m,j)=>add('guitar',m,b+n+j*.008,.42,(n%2?.3:.2)*k,.25));
+   }
    if(style==='still'){
     add('piano',low,b,span,.36*k,-.1);
     v.forEach((m,n)=>add('guitar',m,b+n*.5,span-n*.5,.3*k,.3-.2*n));
@@ -126,6 +184,12 @@ function perform(song,random){
    if(song.bass){
     const m=near(bass,31),fifth=near(tones[2]??bass+7,31);
     if(style==='waltz')add('bass',m,b,2.6,.5*k);
+    else if(style==='swing'){
+     // A walking bass: up the chord, then a step below the next root
+     const next=chord(parts[i+1]??(all[bar+1]??names).split('+')[0]),steps=[m,near(tones[1],m),near(tones[2],m),near(next.bass,31)-1];
+     if(end)add('bass',m,b,3,.6*k);
+     else for(let n=0;n<span;n++)add('bass',n===span-1?steps[3]:steps[n],b+n,.92,(n%2?.5:.58)*k);
+    }
     else if(style==='bossa'){add('bass',m,b,1.4,.6*k);if(span>2&&!end)add('bass',fifth,b+2,1.8,.5*k)}
     else{add('bass',m,b,Math.min(span,3),.62*k);if(span>2&&!end)add('bass',m,b+span-.5,.5,.3*k)}
    }
@@ -138,6 +202,7 @@ function perform(song,random){
    const b=bar*meter+n;
    if(style==='bossa'){for(const h of [0,.5])add('shaker',0,b+h,.2,h?.3:.2,.35)}
    else{add('swish',0,b,1,n%2?.42:.26,.3);if(n%2)add('brush',0,b,.3,.4,.25)}
+   if(style==='swing'&&n%2)add('brush',0,b+2/3,.2,.2,.25);
    if(n===0||(style==='bossa'&&n===2))add('kick',0,b,.3,.34);
   }
  });
@@ -145,7 +210,7 @@ function perform(song,random){
  for(const item of song.tune.trim().split(/\s+/)){
   const [name,size]=item.split(':'),length=size.endsWith('t')?parseInt(size)/3:+size;
   // Lean on longer notes a little, and tuck the short ones in.
-  if(name!=='r')add(song.lead,pitch(name)+(song.lead==='celesta'?12:0),b,length*(song.lead==='piano'?1.1:.97),(.5+.1*Math.min(1,length-.5))*swell(b),.06);
+  if(name!=='r')add(song.lead,pitch(name)+(song.lead==='celesta'?12:0),b,length*(song.lead==='piano'?1.1:song.lead==='cello'?1.03:.97),(.5+.1*Math.min(1,length-.5))*swell(b),.06);
   b+=length;
  }
  if(Math.abs(b-beats)>.001)throw new Error('Tune is '+b+' beats, chords are '+beats);
