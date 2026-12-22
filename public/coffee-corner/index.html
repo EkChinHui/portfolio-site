@@ -38,12 +38,14 @@
 
    <button id="artPad" aria-label="Pour milk into the cup" aria-describedby="artStatus" hidden></button>
    <div id="artSettings" hidden>
-    <button id="design" aria-haspopup="dialog" aria-label="Design"></button>
+    <button id="design" aria-expanded="false" aria-controls="artPicker" aria-label="Design"></button>
     <span role="group" aria-label="Jug height">
      <button id="low" aria-label="Low, lays white foam"></button>
      <button id="high" aria-label="High, sinks and cuts"></button>
     </span>
+    <button id="unpick" aria-label="Close designs" hidden></button>
    </div>
+   <div id="artPicker" role="group" aria-label="Designs" hidden></div>
    <div id="artStatus" role="status"></div>
    <div id="steamDisplay" hidden role="group" aria-label="Milk steaming">
     <div id="texture" role="meter" aria-label="Milk texture" aria-valuemin="0" aria-valuemax="100"></div>

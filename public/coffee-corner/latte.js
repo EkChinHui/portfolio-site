@@ -5,7 +5,7 @@ const CX=77,CY=98,capacity=150;
 // Guide steps, in pixels from the centre of the cup. Pools and rocking finish by
 // volume, lines and cuts by distance. High steps hold still to sink or sweep to cut.
 const pool=(x,y,r,cue='Hold to fill the ring')=>({ml:Math.round(r*r*Math.PI/40),spot:[x,y,r],cue});
-const cut=(path,cue='Swipe down to cut',time=.75)=>({high:true,path,time,cue});
+const cut=(path,cue='Swipe down to cut',time=.9)=>({high:true,path,time,cue});
 // Rock in place to fan out the wings, then climb from a to b and narrow.
 function rock(a,b,wide,narrow,base,time,beat,cue='Rock side to side',tilt=0){
  const at=(t,side)=>{
@@ -27,7 +27,8 @@ function curve(points){
  }
  return list;
 }
-const middle=[[0,-31],[0,42]];
+// From rim to rim, so the slit runs clean through and the tip draws out fine.
+const middle=[[0,-55],[0,55]];
 const designs=[
  {name:'Heart',info:'One pool, then cut',steps:[pool(0,0,25),cut(middle)]},
  {name:'Hollow heart',info:'Pool, open the middle, cut',steps:[
@@ -36,41 +37,46 @@ const designs=[
   pool(0,10,18),pool(0,-6,16,'Again a little higher'),pool(0,-22,13,'One more on top'),cut(middle)]},
  {name:'Rosetta',info:'Quick rocking, climb, cut',steps:[
   rock([0,6],[0,-28],15,5,.4,5.6,2.4),cut(middle)]},
- {name:'Slosetta',info:'Slow, wide rocking and a heart',steps:[
-  rock([0,14],[0,-8],19,11,.4,4.6,1.4,'Rock slowly and wide'),pool(0,-19,14,'Hold for the heart'),cut(middle)]},
  {name:'Winged tulip',info:'Rocked wings, two pools, cut',steps:[
   rock([0,10],[0,-4],16,9,.6,3.6,2.4),pool(0,-12,13,'Hold for the tulip'),pool(0,-23,12,'One more on top'),cut(middle)]},
+ {name:'Slosetta',info:'Slow, wide rocking and a heart',steps:[
+  rock([0,14],[0,-8],19,11,.4,4.6,1.4,'Rock slowly and wide'),pool(0,-19,14,'Hold for the heart'),cut(middle)]},
  {name:'Swan',info:'Wings, feathers, neck, head',steps:[
   rock([-2,10],[-2,4],16,12,.6,2.6,2.5),
   pool(-2,4,13,'Hold to press in a pool'),
   rock([5,-8],[9,-30],9,6,.1,2.3,2.1,'Rock up to the right',-.45),
-  cut([[2,-43],[-8,-4]],'Swipe down the left edge',.6),
+  cut([[5,-55],[-8,-4]],'Swipe down the left edge',.7),
   // Rests at both ends: a pool for the chest and a smaller one for the head.
   {line:true,path:curve([[-10,-4],[-11,-14],[-12,-24],[-15,-32],[-20,-33]]),time:1.85,rest:[.35,.85],cue:'Hold then draw the neck'},
   // The head is small, so this line follows wherever it ended up.
-  {...cut([[-17,-40],[-26,-10]],'Flick down for the beak',.4),follow:true}]},
+  {...cut([[-13,-53],[-26,-10]],'Flick down for the beak',.5),follow:true}]},
  {name:'Free pour',info:'No guide',steps:[]}
 ];
 for(const {steps} of designs)for(const step of steps)if(step.path){
  step.length=step.path.reduce((sum,[x,y],i,all)=>i?sum+Math.hypot(x-all[i-1][0],y-all[i-1][1]):0,0);
 }
 let design=0;
+// While you pick, the cups are set out on the counter. Each one is a real pour
+// of its guide, in the order of the list above.
+let picking=false,pointed=-1,shelf=null;
+const cups=new Image();cups.src='designs.png';
 function startArt(fromSteam,practice=false){
+ picking=false;
  const quality=(practice||greatMilk())?1:inTexture()?.75:.48,milk=createMilk();
  milk.silk=quality;
  s.pour={fromSteam,practice,quality,milk,history:[],volume:0,strokes:0,
   x:CX,y:CY,aim:false,held:null,keys:new Set(),shift:false,alt:false,
-  high:false,lift:0,tail:false,pouring:false,jet:{x:0,y:0},path:[],time:0,ml:0,pace:0,swing:0,vx:0,vy:0,glide:0,dwell:0,slice:0,from:[0,0],skin:false,rest:9,
+  high:false,lift:0,tail:false,pouring:false,jet:{x:0,y:0},path:[],time:0,ml:0,pace:0,swing:0,vx:0,vy:0,glide:0,dwell:0,slice:0,from:[0,0],out:false,skin:false,rest:9,
   step:0,offset:[0,0],laid:0,sunk:0,cut:0,ran:0,pause:0,bubbles:bubbles(quality)};
  aimHeight(s.pour);
 }
 const guideStep=a=>designs[design].steps[a.step];
 const jugHigh=a=>a.high||a.shift||a.alt;
-function aimHeight(a){const step=guideStep(a);if(step)a.high=!!step.high}
+function aimHeight(a){const step=guideStep(a);if(step)a.high=!!step.high;aimAt(a,a.x,a.y)}
 function setHigh(high){
  const a=s.pour;
  if(!a||a.high===high)return;
- a.high=high;ping(high?520:330,.09);
+ a.high=high;aimAt(a,a.x,a.y);if(a.held)trail(a);ping(high?520:330,.09);
 }
 function backFromArt(){
  const fromSteam=s.pour.fromSteam;
@@ -103,13 +109,15 @@ function chooseDesign(i){
  if(designs[i].steps.length&&a.volume)startArt(a.fromSteam,a.practice);
  else{a.step=0;a.laid=0;aimHeight(a)}
 }
+// A low spout stays over the coffee. A high jug may swing out past the rim, so a
+// cut can start and finish outside the cup.
 function aimAt(a,x,y){
- const dx=x-CX,dy=y-CY,k=Math.min(1,44/(Math.hypot(dx,dy)||1));
+ const dx=x-CX,dy=y-CY,k=Math.min(1,(jugHigh(a)?76:44)/(Math.hypot(dx,dy)||1));
  a.x=CX+dx*k;a.y=CY+dy*k;
 }
 function artPress(id,x,y){
  const a=s.pour;
- if(!a||a.held||a.volume>=capacity)return;
+ if(!a||picking||a.held||a.volume>=capacity)return;
  // Let the end of a quick flick land before the next pour begins.
  for(let i=0;a.pouring&&i<40;i++)pourStep(a,.03);
  if(a.history.length===24)a.history.shift();
@@ -171,7 +179,9 @@ function pourPart(a,dt){
  // A high stream that stays put sinks and opens a hole. Once it sets off it is
  // a cut, however slow, and stays one, so pausing at the end keeps a clean tip.
  // The anchor creeps after it, because no hand is ever perfectly still.
+ const over=overCup(x0,y0,jet.x,jet.y);
  if(lift<.5){a.slice=0;a.from=[jet.x,jet.y]}
+ else if(!over)a.slice=1;
  else if(a.slice<1){
   a.slice=Math.max(a.slice,smooth(3,7,Math.hypot(jet.x-a.from[0],jet.y-a.from[1])));
   a.from=a.from.map((q,i)=>q+((i?jet.y:jet.x)-q)*(1-Math.exp(-dt/.45)));
@@ -184,21 +194,28 @@ function pourPart(a,dt){
  // High streams are thin.
  const tip=1-a.glide*(1-limit(drift*.0055,.14,.42)*limit(speed/(drift+1),.1,2.5));
  const rate=15*Math.min(1,.35+a.time/.3)*tip*(1-lift)+5*lift;
- const ml=Math.min(capacity-a.volume,dt*rate),skin=a.skin&&lift<.5&&a.ml<2.2&&a.ran<2.5&&a.pace<24?1:0;
+ const ml=over?Math.min(capacity-a.volume,dt*rate):0,skin=a.skin&&lift<.5&&a.ml<2.2&&a.ran<2.5&&a.pace<24?1:0;
  // Milk never leaves a jug perfectly evenly, which is what ripples a pool.
  const pulse=1-.5*(1-a.glide)*Math.max(0,Math.sin(a.time*13-1))**6;
- stirMilk(a.milk,dt,{x0,y0,x1:jet.x,y1:jet.y,lift,skin,dwell,slice:a.slice,
+ // Past the rim the jug tips back and nothing pours.
+ a.out=!over;
+ if(a.out)endCut(a.milk,true);
+ stirMilk(a.milk,dt,over&&{...over,lift,skin,dwell,slice:a.slice,
   swing:limit((a.swing-50)/90,0,1)*(1-a.glide),white:(.67+.33*a.quality)*pulse,
   area:ml*((40*(.65+.35*a.quality)*(skin?1.8:1))*(1-lift)+52*lift)});
  driftBubbles(a,dt);
  a.ml+=ml;a.rest=0;
  a.pause=a.pace<25?a.pause+dt:0;
  if(lift<.5){a.laid+=ml;a.ran+=speed*dt}
- else{a.sunk+=ml*dwell;a.cut+=speed*dt}
+ else if(over){a.sunk+=ml*dwell;a.cut+=speed*dt}
  a.volume=Math.min(capacity,a.volume+ml);
  if(a.volume>=capacity-.001){a.volume=capacity;if(a.held)artRelease(a.held.id);a.path=[];ping(610,.15)}
  // Even a tap pours for a moment.
- if(!a.held&&!a.path.length&&a.time>=.12){a.pouring=false;a.aim=false;endCut(a.milk);advance(a)}
+ if(!a.held&&!a.path.length&&a.time>=.12){
+  a.pouring=false;a.aim=false;endCut(a.milk);advance(a);
+  // A stroke that missed the cup changed nothing, so there is nothing to undo.
+  if(!a.ml){a.history.pop();a.strokes--}
+ }
 }
 const stepProgress=(a,step)=>step.line?jugHigh(a)?0:a.ran/(step.length*.9)
  :!step.high?a.laid/step.ml:step.path?a.cut/(step.length*.55):a.sunk/step.ml;
@@ -254,6 +271,10 @@ function driftBubbles(a,dt){
  }
 }
 function artCue(a){
+ if(picking){
+  if(a.volume)return designs[pointed]?.steps.length===0?'Carry on with this cup':'Pick one for a fresh cup';
+  return designs[pointed]?.info||'Pick a design to pour';
+ }
  if(a.volume>=capacity)return 'Cup full';
  if(!hints)return '';
  const step=guideStep(a);
@@ -288,19 +309,25 @@ function artUI(){
    $('#practice').focus({preventScroll:true});
   }
  }
+ const choose=active&&picking,list=$('#artPicker');
+ if(list.hidden===choose){
+  list.hidden=$('#unpick').hidden=!choose;
+  pad.inert=$('#low').hidden=$('#high').hidden=choose;
+  $('#design').setAttribute('aria-expanded',choose);
+ }
  if(!active)return;
- $('#guide').hidden=false;
- $('#refill').hidden=!a.history.length;
+ $('#guide').hidden=choose;
+ $('#refill').hidden=choose||!a.history.length;
  $('#refill').disabled=a.pouring;
  txt('#refill','Undo');
- txt('#practice span',a.volume?'Serve latte':'Back');
- $('#practice').disabled=a.pouring;
- station.classList.toggle('complete',!!a.volume);
+ txt('#practice span',choose?'Back to cup':a.volume?'Serve latte':'Back');
+ $('#practice').disabled=a.pouring&&!choose;
+ station.classList.toggle('complete',!!a.volume&&!choose);
  txt('#artStatus',artCue(a));
  const name='Design: '+designs[design].name;
  if($('#design').getAttribute('aria-label')!==name)$('#design').setAttribute('aria-label',name);
- for(const [id,on] of [['#low',!jugHigh(a)],['#high',jugHigh(a)]]){
-  if($(id).getAttribute('aria-pressed')!==String(on))$(id).setAttribute('aria-pressed',on);
+ for(const [el,on] of [[$('#low'),!jugHigh(a)],[$('#high'),jugHigh(a)],...[...list.children].map((b,i)=>[b,i===design])]){
+  if(el.getAttribute('aria-pressed')!==String(on))el.setAttribute('aria-pressed',on);
  }
 }
 function bindArt(){
@@ -315,12 +342,31 @@ function bindArt(){
   el.onpointerdown=e=>{if(e.button===0){e.preventDefault();set()}};
   el.onclick=e=>{if(e.detail===0)set()};
  }
- $('#design').onclick=designMenu;
+ $('#design').onclick=()=>{picking?closePicker():openPicker();paint()};
+ $('#unpick').onclick=()=>{closePicker();paint()};
+ const list=$('#artPicker');
+ designs.forEach((d,i)=>{
+  const b=document.createElement('button');
+  b.setAttribute('aria-label',d.name);
+  b.onclick=()=>{closePicker();chooseDesign(i);focusPad();paint()};
+  b.onpointerenter=e=>{if(e.pointerType==='mouse')pointed=i};
+  b.onfocus=()=>{if(b.matches(':focus-visible'))pointed=i};
+  b.onpointerleave=b.onblur=()=>{if(pointed===i)pointed=-1};
+  list.append(b);
+ });
+ list.onkeydown=e=>{
+  const move={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[e.key];
+  if(e.key==='Escape'){closePicker();paint()}
+  else if(move)list.children[[...list.children].indexOf(document.activeElement)+move]?.focus();
+  else return;
+  e.preventDefault();
+ };
  pad.oncontextmenu=e=>e.preventDefault();
  pad.onpointerdown=e=>{
   if((e.button!==0&&e.button!==2)||!s.pour||s.pour.held)return;
   const [x,y]=point(e);
-  if(Math.hypot(x-CX,y-CY)>53)return;
+  const high=s.pour.high||e.shiftKey||e.button===2;
+  if(!high&&Math.hypot(x-CX,y-CY)>53)return;
   pad.setPointerCapture(e.pointerId);
   pad.focus({preventScroll:true});
   s.pour.alt=e.button===2;s.pour.shift=e.shiftKey;
@@ -336,7 +382,7 @@ function bindArt(){
    for(const move of all.length?all:[e])artMove(e.pointerId,...point(move));
   }else if(e.pointerType==='mouse'){
    const [x,y]=point(e);
-   a.aim=Math.hypot(x-CX,y-CY)<50;
+   a.aim=Math.hypot(x-CX,y-CY)<(jugHigh(a)?76:50);
    if(a.aim)aimAt(a,x,y);
   }
  };
@@ -374,15 +420,23 @@ function bindArt(){
  pad.onblur=()=>{if(s.pour?.held?.id==='key')stop();else if(s.pour){s.pour.keys.clear();s.pour.shift=false}};
 }
 const focusPad=()=>$('#artPad').focus({preventScroll:true});
-function designMenu(){
- menu('Pick a design','Follow the dotted guide, one step at a time. The jug moves to the right height for each step. Choosing a guide starts a fresh cup.',
-  designs.map((d,i)=>[d.name,d.info,()=>{chooseDesign(i);focusPad()},i===design]));
+function openPicker(){
+ const a=s.pour;
+ if(a.held)artRelease(a.held.id);
+ a.keys.clear();a.aim=false;picking=true;pointed=-1;
+ artUI();
+ $('#artPicker').children[design].focus({preventScroll:true});
+}
+function closePicker(){
+ picking=false;
+ artUI();
+ $('#design').focus({preventScroll:true});
 }
 function artGuide(){
  const a=s.pour;
- menu('Free pour','Hold in the cup to pour, drag to move and let go to stop. Low lays white foam: rock it for leaves, or glide for a thin line. High sinks: swipe to cut through a shape, or hold still to open a brown hole. With a mouse, the right button or Shift pours high. With a keyboard, use the arrows and Space, H for height and Z to undo.',[
+ menu('Free pour','Hold in the cup to pour, drag to move and let go to stop. Low lays white foam: rock it for leaves, or glide for a thin line. High sinks: swipe to cut through a shape, or hold still to open a brown hole. A cut can start and end outside the cup. With a mouse, the right button or Shift pours high. With a keyboard, use the arrows and Space, H for height and Z to undo.',[
   ['Resume','Keep pouring',focusPad],
-  ['Design',designs[design].name,()=>setTimeout(designMenu)],
+  ['Design',designs[design].name,openPicker],
   ['Fresh cup','Start again',()=>{startArt(a.fromSteam,a.practice);focusPad()}],
   ['Hints',hints?'Turn off':'Turn on',()=>$('#hints').click()],
   ['Back',a.fromSteam?'Return to steaming':'Return to counter',backFromArt]
@@ -498,8 +552,14 @@ function artPanel(a){
   rect(x,5,3,4,i<a.step?green:i===a.step?milkWhite:grey);
  });
  letters(name.toUpperCase(),6,14,milkWhite);
- for(let i=0;i<3;i++)rect(77+i,16+i,5-2*i,1,orange);
+ for(let i=0;i<3;i++)rect(77+i,picking?18-i:16+i,5-2*i,1,orange);
  if($('#design').matches(':focus-visible'))rect(5,23,80,1,milkWhite);
+ if(picking){
+  panel(90,67,black);
+  letters('CLOSE',123-Math.round(textWidth('CLOSE')/2),9,milkWhite);
+  if($('#unpick').matches(':focus-visible'))rect(92,23,63,1,milkWhite);
+  return;
+ }
  // Jug height. The two halves say what each height does.
  for(const [x,label,does,on,color,id] of [[90,'LOW','POUR',!high,orange,'#low'],[124,'HIGH','CUT',high,blue,'#high']]){
   const wanted=step&&!a.pouring&&!!step.high===(id==='#high')&&!on;
@@ -573,33 +633,38 @@ function drawStream(a,x,y,u,v,lift){
   }
  }
 }
-function artScene(a){
- if(a.base&&a.paper===paper)c.putImageData(a.base,74*RES,0);
+// The bare counter, with its wood grain fading out at both ends.
+function artCounter(){
+ field(0,21,160,149,paper,tan,(i,j)=>{
+  const grain=.095+.08*Math.sin(j*1.2+Math.sin(i*.045))+.09*Math.cos(j*.32+i*.025);
+  return grain*Math.min(1,j*.06,(149-j)*.06);
+ });
+}
+// Two cups to a row, each with its name on a tag.
+function drawPicker(){
+ const spot=i=>[i%2*80,26+(i>>1)*36];
+ if(shelf?.paper===paper)c.putImageData(shelf.image,74*RES,0);
  else{
-  field(0,21,160,149,paper,tan,(i,j)=>{
-   const grain=.095+.08*Math.sin(j*1.2+Math.sin(i*.045))+.09*Math.cos(j*.32+i*.025);
-   return grain*Math.min(1,j*.06,(149-j)*.06);
+  artCounter();
+  designs.forEach((_,i)=>{
+   const [x,y]=spot(i);
+   oval(x+20,y+20,16,16,null,black,()=>.52);
+   if(cups.naturalWidth)c.drawImage(cups,i*66,0,66,66,x+2,y+1,33,33);
   });
-  artCup(CX,CY);
-  a.base=c.getImageData(74*RES,0,160*RES,184*RES);a.paper=paper;a.pixels=null;
+  // Keep the finished counter, unless the picture is still on its way.
+  if(cups.naturalWidth)shelf={paper,image:c.getImageData(74*RES,0,160*RES,184*RES)};
  }
- drawSurface(a);drawGuide(a);
- const lift=smooth(0,1,a.lift);
- if(a.pouring){
-  const x=CX+a.jet.x,y=CY+a.jet.y,u=x+7+Math.round(lift*19),v=y-5-Math.round(lift*17);
-  drawStream(a,x,y,u,v,lift);
-  artJug(Math.round(u),Math.round(v),true,a.volume/capacity);
- }else if(a.volume<capacity){
-  if(!a.strokes&&!a.aim)artJug(116+Math.round(lift*4),76-Math.round(lift*4),false,0);
-  if(a.aim){
-   const x=Math.round(a.x),y=Math.round(a.y),r=lift>.5?2:4;
-   for(let i=0;i<12;i++){
-    const angle=i*Math.PI/6;
-    dot(x+Math.cos(angle)*r,y+Math.sin(angle)*r,i%2?milkWhite:black);
-   }
-   dot(x,y,lift>.5?blue:orange);
-  }
- }
+ designs.forEach(({name,steps},i)=>{
+  const [x,y]=spot(i),words=name.toUpperCase().split(' '),on=i===design,top=y+(words.length>1?8:11);
+  if(i===pointed)round(x+35,y+3,45,29,milkWhite,3);
+  round(x+36,y+4,43,27,on?orange:black,2);
+  words.forEach((word,n)=>letters(word,x+38,top+n*8,on?black:milkWhite));
+  // One pip per step, as on the panel.
+  steps.forEach((_,n)=>rect(x+38+n*5,y+25,3,3,on?black:tan));
+ });
+}
+function artScene(a){
+ if(picking)drawPicker();else drawPour(a);
  artPanel(a);
  const msg=artCue(a).toUpperCase();
  if(msg)letters(msg,Math.round(80-textWidth(msg)/2),171,ink);
@@ -607,6 +672,33 @@ function artScene(a){
  const left=Math.round(112*(1-a.volume/capacity));
  field(24,180,112,3,paper,tan,.34);
  if(left)rect(24,180,left,3,left<18?orange:ink);
+}
+function drawAim(x,y,lift){
+ const r=lift>.5?2:4;
+ for(let i=0;i<12;i++){
+  const angle=i*Math.PI/6;
+  dot(x+Math.cos(angle)*r,y+Math.sin(angle)*r,i%2?milkWhite:black);
+ }
+ dot(x,y,lift>.5?blue:orange);
+}
+function drawPour(a){
+ if(a.base&&a.paper===paper)c.putImageData(a.base,74*RES,0);
+ else{
+  artCounter();artCup(CX,CY);
+  a.base=c.getImageData(74*RES,0,160*RES,184*RES);a.paper=paper;a.pixels=null;
+ }
+ drawSurface(a);drawGuide(a);
+ const lift=smooth(0,1,a.lift);
+ if(a.pouring){
+  const x=CX+a.jet.x,y=CY+a.jet.y,u=x+7+Math.round(lift*19),v=y-5-Math.round(lift*17);
+  if(!a.out)drawStream(a,x,y,u,v,lift);
+  // The jug can leave the picture out there, so mark the spot it would pour on.
+  else drawAim(Math.round(x),Math.round(y),lift);
+  artJug(Math.round(u),Math.round(v),!a.out,a.volume/capacity);
+ }else if(a.volume<capacity){
+  if(!a.strokes&&!a.aim)artJug(116+Math.round(lift*4),76-Math.round(lift*4),false,0);
+  if(a.aim)drawAim(Math.round(a.x),Math.round(a.y),lift);
+ }
 }
 function drawArt(a){
  c.save();c.translate(74,0);artScene(a);c.restore();

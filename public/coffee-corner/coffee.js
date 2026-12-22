@@ -561,7 +561,7 @@ $('#quickArt').onclick=()=>fire('practiceArt');
 $('#exitSteam').onclick=()=>fire('finish');
 $('#practice').onclick=()=>{
  if(s.pour){
-  if(s.pour.volume)serveArt();else backFromArt();
+  if(picking)closePicker();else if(s.pour.volume)serveArt();else backFromArt();
   paint();return;
  }
  fire(!milkGame()?'practice':!s.valve&&s.milkTemp>=55?milkAction()[0]:'finish');

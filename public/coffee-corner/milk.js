@@ -277,13 +277,23 @@ function openCut(m,{color,width,cut,...path}){
   foam[q]+=(color-foam[q])*limit((width+.3-d)/.6,0,1)*Math.min(1,width*2.5)*cut;
  });
 }
-// Open the last stretch once the stream stops, narrowing to nothing. The surface
-// settles at once, or it would coast on and round off the tip.
-function endCut(m){
+// The part of a stroke that is over the coffee, or nothing if it misses the cup.
+function overCup(x0,y0,x1,y1){
+ const dx=x1-x0,dy=y1-y0,a=dx*dx+dy*dy,b=x0*dx+y0*dy,c=x0*x0+y0*y0-47*47;
+ if(!a)return c<0?{x0,y0,x1,y1}:null;
+ const h=b*b-a*c;
+ if(h<=0)return null;
+ const from=Math.max(0,(-b-Math.sqrt(h))/a),to=Math.min(1,(-b+Math.sqrt(h))/a);
+ return from<to?{x0:x0+dx*from,y0:y0+dy*from,x1:x0+dx*to,y1:y0+dy*to}:null;
+}
+// Open the last stretch once the stream stops. It narrows to nothing, unless the
+// cut ran out over the rim. The surface settles at once, or it would coast on and
+// round off the tip.
+function endCut(m,through){
  if(!m.trail.length)return;
  let left=m.trail.reduce((sum,part)=>sum+part.len,0);
  for(const part of m.trail){
-  left-=part.len;openCut(m,{...part,width:part.width*Math.min(1,left/TUNE.lag)});
+  left-=part.len;openCut(m,{...part,width:part.width*(through?1:Math.min(1,left/TUNE.lag))});
  }
  m.trail.length=0;m.load=0;m.grip=TUNE.stop;
 }

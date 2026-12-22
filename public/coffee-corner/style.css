@@ -141,7 +141,11 @@ dialog::backdrop{background:#10100dcf}
 #artSettings span{display:contents}
 #artSettings button{position:absolute;top:0;height:100%;border-radius:4px;touch-action:none;-webkit-tap-highlight-color:transparent}
 #artSettings button:focus-visible{outline:0}
-#design{left:0;width:55%}#low{left:55%;width:22%}#high{left:77%;width:23%}
+#design{left:0;width:55%}#low{left:55%;width:22%}#high{left:77%;width:23%}#unpick{left:55%;width:45%}
+/* The same for the cups that drawPicker sets out. */
+#artPicker{position:absolute;left:0;top:14%;width:100%;height:78.3%;display:grid;grid-template:repeat(4,1fr)/1fr 1fr}
+#artPicker button{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+#artPicker button:focus-visible{outline:0}
 .art #refill:disabled,.art #practice:disabled{opacity:.55}
 .art #artPad{cursor:crosshair;outline-offset:-2px}
 #artPad[aria-disabled=true]{cursor:default}
