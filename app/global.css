@@ -872,20 +872,30 @@ table {
 .interests li { display: flex; align-items: center; gap: 0.6rem; }
 .interests svg { width: 24px; height: 24px; shape-rendering: crispEdges; }
 
-/* A hobby with a hidden page looks like the others, except that its icon stirs
-   for a moment every few seconds, and keeps going under a pointer. */
-.secret { display: flex; align-items: center; gap: 0.6rem; padding-block: 0.65rem; margin-block: -0.65rem; }
+/* A hobby with a hidden page is a little livelier than its neighbours: a larger
+   icon that stirs and hops now and then, and a dotted line under the words. */
+.secret {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-block: 0.4rem;
+  margin-block: -0.4rem;
+  text-decoration: underline dotted 2px var(--gruvbox-orange);
+  text-underline-offset: 5px;
+}
+.secret:is(:hover, :focus-visible) { color: var(--gruvbox-orange); }
+.secret svg { width: 32px; height: 32px; color: var(--gruvbox-fg1); }
 .stir-b { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .secret .stir-a { animation: stir-out 7s step-end infinite; }
-  .secret .stir-b { animation: stir-in 7s step-end infinite; }
-  .secret:is(:hover, :focus-visible) :is(.stir-a, .stir-b) { animation-duration: 0.7s; animation-name: stir-out-fast; }
-  .secret:is(:hover, :focus-visible) .stir-b { animation-name: stir-in-fast; }
+  .secret svg { animation: hop 6s step-end infinite; }
+  .secret .stir-a { animation: stir-out 1.6s step-end infinite; }
+  .secret .stir-b { animation: stir-in 1.6s step-end infinite; }
+  .secret:is(:hover, :focus-visible) :is(.stir-a, .stir-b) { animation-duration: 0.6s; }
 }
-@keyframes stir-out { 0%, 84%, 92% { visibility: visible; } 80%, 88%, 96% { visibility: hidden; } }
-@keyframes stir-in { 0%, 84%, 92% { visibility: hidden; } 80%, 88%, 96% { visibility: visible; } }
-@keyframes stir-out-fast { 0% { visibility: visible; } 50% { visibility: hidden; } }
-@keyframes stir-in-fast { 0% { visibility: hidden; } 50% { visibility: visible; } }
+/* One pixel of the icon is two on the page, so it hops by whole pixels. */
+@keyframes hop { 0%, 93%, 98% { transform: none; } 90%, 95.5% { transform: translateY(-4px); } }
+@keyframes stir-out { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes stir-in { 0% { visibility: hidden; } 50% { visibility: visible; } }
 .site-shell footer {
   border-top: 1px solid var(--gruvbox-bg4);
   margin: 4rem 0 3rem;

@@ -1,7 +1,7 @@
 // Some hobbies hide a page of their own, for visitors to stumble on. Nothing on
-// the site announces them: the icon stirs now and then, and the hobby is a plain
-// link. To hide another page, wrap that hobby in <Secret> and give a part of its
-// icon the two `stir` frames.
+// the site announces them: the icon is just livelier than its neighbours, and the
+// words have a dotted line. To hide another page, wrap that hobby in <Secret> and
+// give a part of its icon the two `stir` frames.
 function Secret({ href, children }: { href: string; children: React.ReactNode }) {
   // The page is a static file in public/, so this is not a next/link
   return <a className="secret" href={href}>{children}</a>
