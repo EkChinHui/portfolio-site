@@ -12,14 +12,14 @@ const PLANTS=[
  {name:'Staghorn ferns',line:'They grow on trees in the wild, so these two live on boards.',parts:['staghornA','staghornB']},
  {name:'Monstera',line:'It climbs the pole, and its leaves split more as it grows.',parts:['monstera']},
  {name:'Golden Hahnii',line:'A short snake plant that grows in a rosette. I have three.',parts:['hahnii','hahniiA','hahniiB']},
- {name:'Desert plant',line:'I forget its name, but I think it’s some kind of desert plant.',parts:['desert']},
+ {name:'Euphorbia hedyotoides',line:'A thin, twisty shrub from the dry forests of Madagascar.',parts:['desert']},
  {name:'Moss bowl',line:'A tiny hillside in a bowl.',parts:['moss']},
  {name:'Purple shamrock',line:'Each leaf is three triangles that fold down at night.',parts:['oxalis']},
  {name:'Fukurokuryuzinboku and white ghost',line:'They share a pot, but only the green one is a true cactus.',parts:['columns']},
  {name:'Alocasia',line:'Big veined leaves on a shaggy little trunk.',parts:['alocasia']},
  {name:'Climbing Hoya',line:'Its long shoots feel around for something to twine on.',parts:['hoyaVine']},
  {name:'Broad-leaved Hoya',line:'My other Hoya. Its thick leaves hold water.',parts:['hoyaBroad']},
- {name:'Wavy rosette',line:'Crinkled leaves on a thick stem, in a round grey pot.',parts:['rosette']},
+ {name:'Dorstenia foetida',line:'Its little sun-shaped flowers fling their seeds when ripe.',parts:['rosette']},
  {name:'Everfresh',line:'Its leaves fold up at night and open again in the morning.',parts:['everfresh','sprout']},
 ];
 const INTRO={name:'My plants',line:'Pick one to see what it is.'};
