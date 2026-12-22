@@ -14,8 +14,7 @@ nav{display:flex;align-items:center;border:1px solid var(--rule);border-radius:1
 nav a{display:grid;align-items:center;position:relative;text-decoration:none;height:42px;padding-inline:clamp(8px,1.7vw,18px)}
 nav button,#close{width:42px;height:42px;border-radius:6px}
 #motion{margin-left:auto}
-nav a[aria-current],nav a:hover,nav button:hover,#toggle:hover,#close:hover,summary:hover{color:var(--org)}
-nav a[aria-current]:after{content:"";position:absolute;bottom:4px;left:.55rem;right:.55rem;height:2px;background:var(--org)}
+nav a:hover,nav button:hover,#toggle:hover,#close:hover,summary:hover{color:var(--org)}
 header{margin:clamp(2rem,4vw,3.5rem) 0 1.8rem;display:flex;align-items:center;gap:1rem;justify-content:space-between}
 h1,h2,h3,p,figure{margin:0}
 h1{font-size:clamp(3rem,6vw,4.8rem);letter-spacing:-.065em;line-height:1.04;font-weight:700}
@@ -76,7 +75,6 @@ dialog::backdrop{background:#10100dcf}
  nav{font-size:clamp(.75rem,3.34vw,.91rem);padding:3px;justify-content:space-around}
  nav a{padding:0 1.15vw;height:36px}
  nav button{width:8.5vw;height:38px}nav button svg{width:17px}
- nav a[aria-current]:after{left:.22rem;right:.22rem}
  h1{font-size:clamp(1.85rem,9.25vw,3.15rem)}
  header{margin-top:1.6rem}header p{max-width:34ch}
  .tools{gap:.1rem;top:-2px}

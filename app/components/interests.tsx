@@ -1,13 +1,25 @@
+// Some hobbies hide a page of their own, for visitors to stumble on. Nothing on
+// the site announces them: the icon stirs now and then, and the hobby is a plain
+// link. To hide another page, wrap that hobby in <Secret> and give a part of its
+// icon the two `stir` frames.
+function Secret({ href, children }: { href: string; children: React.ReactNode }) {
+  // The page is a static file in public/, so this is not a next/link
+  return <a className="secret" href={href}>{children}</a>
+}
+
 export function Interests() {
   return (
     <ul className="interests">
       <li>
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path fill="var(--gruvbox-grey2)" d="M4 1h1v2H4zm1 2h1v2H5zm3-3h1v2H8zm1 2h1v2H9z" />
-          <path fill="var(--gruvbox-orange)" fillRule="evenodd" d="M1 6h14v5h-3v1h-2v1H4v-1H2v-1H1zm11 1v3h2V7z" />
-          <path fill="currentColor" d="M2 6h9v1H2zM0 14h14v1H0z" />
-        </svg>
-        Brewing coffee
+        <Secret href="/coffee-corner/index.html">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path className="stir-a" fill="var(--gruvbox-grey2)" d="M4 1h1v2H4zm1 2h1v2H5zm3-3h1v2H8zm1 2h1v2H9z" />
+            <path className="stir-b" fill="var(--gruvbox-grey2)" d="M5 1h1v2H5zm-1 2h1v2H4zm5-3h1v2H9zm-1 2h1v2H8z" />
+            <path fill="var(--gruvbox-orange)" fillRule="evenodd" d="M1 6h14v5h-3v1h-2v1H4v-1H2v-1H1zm11 1v3h2V7z" />
+            <path fill="currentColor" d="M2 6h9v1H2zM0 14h14v1H0z" />
+          </svg>
+          Brewing coffee
+        </Secret>
       </li>
       <li>
         <svg viewBox="0 0 16 16" aria-hidden="true">

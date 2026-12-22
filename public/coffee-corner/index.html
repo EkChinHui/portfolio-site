@@ -1,9 +1,18 @@
 <!doctype html>
-<html lang="en" id="top">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coffee corner | Ek Chin Hui</title>
 <meta name="description" content="Explore Ek Chin Hui’s Gaggiuino Silvia and DF54 in a playable espresso simulation.">
+<!-- Hidden behind the coffee cup on the home page, so search engines should not give it away. -->
+<meta name="robots" content="noindex">
+<script>
+// Arrive in the theme the rest of the site is using.
+try{
+ const saved=localStorage.getItem('theme');
+ document.documentElement.classList.toggle('light',saved?saved==='light':!matchMedia('(prefers-color-scheme: dark)').matches);
+}catch{}
+</script>
 <link rel="stylesheet" href="style.css"><script defer src="counter.js"></script><script defer src="monitor.js"></script><script defer src="milk.js"></script><script defer src="latte.js"></script><script defer src="coffee.js"></script>
 </head>
 <body>
@@ -15,7 +24,7 @@
 </svg>
 <div class="shell">
 <nav aria-label="Main">
- <a href="https://www.ekchinhui.com/">home</a><a href="https://www.ekchinhui.com/projects">projects</a><a href="https://www.ekchinhui.com/blog">blog</a><a href="#top" aria-current="page">playground</a>
+ <a href="/">home</a><a href="/projects">projects</a><a href="/blog">blog</a>
  <button id="motion" aria-label="Pause animation"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg></button>
  <button id="theme" aria-label="Light theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
 </nav>

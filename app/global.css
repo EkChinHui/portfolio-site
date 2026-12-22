@@ -871,6 +871,21 @@ table {
 .interests { gap: 0.75rem 1.6rem; font-size: 0.94rem; }
 .interests li { display: flex; align-items: center; gap: 0.6rem; }
 .interests svg { width: 24px; height: 24px; shape-rendering: crispEdges; }
+
+/* A hobby with a hidden page looks like the others, except that its icon stirs
+   for a moment every few seconds, and keeps going under a pointer. */
+.secret { display: flex; align-items: center; gap: 0.6rem; padding-block: 0.65rem; margin-block: -0.65rem; }
+.stir-b { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .secret .stir-a { animation: stir-out 7s step-end infinite; }
+  .secret .stir-b { animation: stir-in 7s step-end infinite; }
+  .secret:is(:hover, :focus-visible) :is(.stir-a, .stir-b) { animation-duration: 0.7s; animation-name: stir-out-fast; }
+  .secret:is(:hover, :focus-visible) .stir-b { animation-name: stir-in-fast; }
+}
+@keyframes stir-out { 0%, 84%, 92% { visibility: visible; } 80%, 88%, 96% { visibility: hidden; } }
+@keyframes stir-in { 0%, 84%, 92% { visibility: hidden; } 80%, 88%, 96% { visibility: visible; } }
+@keyframes stir-out-fast { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes stir-in-fast { 0% { visibility: hidden; } 50% { visibility: visible; } }
 .site-shell footer {
   border-top: 1px solid var(--gruvbox-bg4);
   margin: 4rem 0 3rem;

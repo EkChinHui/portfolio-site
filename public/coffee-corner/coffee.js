@@ -486,10 +486,16 @@ $('#sound').onclick=async()=>{
  $('#sound span').textContent=sound?'Sound on':'Sound off';ping(790,.16);hum()
 };
 const sun=$('#theme').innerHTML, pauseIcon=$('#motion').innerHTML;
+function themeIcon(){
+ const light=document.documentElement.classList.contains('light');
+ $('#theme').innerHTML=light?'<svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 0111 3a9 9 0 1010 10Z"/></svg>':sun;
+ $('#theme').setAttribute('aria-label',light?'Dark theme':'Light theme')
+}
 $('#theme').onclick=()=>{
  const light=document.documentElement.classList.toggle('light');
- $('#theme').innerHTML=light?'<svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 0111 3a9 9 0 1010 10Z"/></svg>':sun;
- $('#theme').setAttribute('aria-label',light?'Dark theme':'Light theme');inks();paint()
+ // The rest of the site reads the same choice.
+ try{localStorage.setItem('theme',light?'light':'dark')}catch{}
+ themeIcon();inks();paint()
 };
 function motionIcon(){
  $('#motion').innerHTML=paused?'<svg viewBox="0 0 24 24"><path d="M7 4v16l12-8Z" fill="currentColor"/></svg>':pauseIcon;
@@ -585,6 +591,6 @@ function tick(now){
  requestAnimationFrame(tick)
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();hum()});
-bindArt();bindMonitor();inks();motionIcon();placeControls();paint();
+bindArt();bindMonitor();inks();themeIcon();motionIcon();placeControls();paint();
 if(location.hash==='#latte-art')fire('practiceArt');
 requestAnimationFrame(tick);
