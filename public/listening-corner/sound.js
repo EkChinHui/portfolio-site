@@ -32,23 +32,30 @@ function forgetOthers(id){
  for(let i=waiting.length;i--;)if(!keep.includes(waiting[i].key))waiting.splice(i,1);
  needleNode?.port.postMessage({type:'forget',keep});
 }
+// An iPhone on silent mutes a page's sound unless the page says it is playing music.
+// Hand the speaker back when the sound is off, so other apps can carry on.
+function asMusic(on){try{if(navigator.audioSession)navigator.audioSession.type=on?'playback':'auto'}catch{}}
+// Safari may turn down the first request, and it stops the audio for a call, a lock
+// or another app. Any tap or key after that wakes it, if the sound is meant to be on.
+function wake(){if(ac&&ac.state!=='running'&&(sound||!needleNode))ac.resume().catch(()=>{})}
+for(const type of ['touchend','click','keydown'])addEventListener(type,wake,{capture:true,passive:true});
 async function startAudio(){
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio||!window.AudioWorkletNode)throw new Error('No audio here');
+ asMusic(true);
  ac=new Audio({latencyHint:'interactive'});
  out=ac.createGain();out.gain.value=0;out.connect(ac.destination);
  // Safari only wakes audio inside the tap itself, so ask before loading.
- const awake=ac.resume();
+ wake();
  await ac.audioWorklet.addModule('groove.js');
  needleNode=new AudioWorkletNode(ac,'groove',{numberOfInputs:0,outputChannelCount:[2]});
  needleNode.connect(out);
  for(const track of waiting.splice(0))needleNode.port.postMessage(track,[track.left.buffer,track.right.buffer]);
- await awake;
 }
 async function setSound(on){
  if(on&&!ac){
   try{await (starting??=startAudio())}
-  catch{ac=null;starting=null;return false}
+  catch{ac=null;starting=null;asMusic(false);return false}
  }
  sound=on;settleSound();
  return true;
@@ -58,10 +65,10 @@ function settleSound(){
  if(!ac)return;
  const on=sound&&!document.hidden;
  clearTimeout(settleSound.rest);
- if(on&&ac.state!=='running')ac.resume();
+ if(on){asMusic(true);wake()}
  out.gain.cancelScheduledValues(ac.currentTime);
  out.gain.setTargetAtTime(on?1:0,ac.currentTime,.025);
- if(!on)settleSound.rest=setTimeout(()=>{out.gain.value=0;ac.suspend()},320);
+ if(!on)settleSound.rest=setTimeout(()=>{out.gain.value=0;ac.suspend();asMusic(false)},320);
 }
 function tellNeedle(d,key){
  if(!needleNode||!sound)return;
