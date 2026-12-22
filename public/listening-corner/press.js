@@ -24,6 +24,28 @@ function shape(n,attack,hold,release){
  for(let i=0;i<200&&i<n;i++)note[n-1-i]*=i/200;
 }
 const instruments={
+ // A narrow pulse with the top end rolled off. Build just the audible
+ // harmonics so the higher notes don't fold back into the melody.
+ pulse(m,long,loud){
+  const f=hertz(m),n=samples(long+.3);
+  for(let k=1;k*f<7500;k++){
+   const level=.29*loud*Math.sin(k*Math.PI/4)/k/(1+(k*f/2900)**2);
+   partial(k*f,level,.12,2.4/k,n,.35);
+  }
+  shape(n,.006,long*.9,.055);return n;
+ },
+ // A 32-step, 4-bit triangle through a soft low-pass filter.
+ triangle(m,long,loud){
+  const step=hertz(m)/RATE,n=samples(long+.4);
+  let phase=0,low=0;
+  for(let i=0;i<n;i++){
+   const index=phase*32|0;
+   low+=.38*((index<16?index:31-index)/7.5-1-low);
+   note[i]=.38*loud*low*(.55+.45*Math.exp(-i/(RATE*.23)));
+   phase+=step;if(phase>=1)phase--;
+  }
+  shape(n,.012,long*.94,.08);return n;
+ },
  // Felt between hammer and string: soft top, long warm middle.
  piano(m,long,loud,random){
   const f=hertz(m),n=samples(Math.min(long+.6,7)),life=2.6*(262/f)**.55,stiff=.00028*(f/262)**1.1;
@@ -140,7 +162,7 @@ function hiss(d,loud,random,high,low,env){
  for(let i=0;i<n;i++){const w=random()*2-1;a+=high*(w-a);b+=low*(a-b);note[i]=(a-b)*loud*4*env(i/RATE,d)}
  shape(n,.002,d,.01);return n;
 }
-const send={cello:.34,harp:.36,piano:.24,tines:.2,vibes:.34,celesta:.36,guitar:.2,bass:.04,strings:.38,reed:.3,flute:.34,kick:.03,brush:.12,swish:.1,shaker:.1};
+const send={pulse:.21,triangle:.32,cello:.34,harp:.36,piano:.24,tines:.2,vibes:.34,celesta:.36,guitar:.2,bass:.04,strings:.38,reed:.3,flute:.34,kick:.03,brush:.12,swish:.1,shaker:.1};
 // A small wooden room: eight damped combs and four allpasses a side.
 function room(input,out,spread){
  const combs=[809,862,927,984,1031,1082,1130,1173].map(n=>({line:new Float32Array(n+spread),i:0,low:0}));
