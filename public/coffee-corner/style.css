@@ -53,6 +53,7 @@ summary span,footer{font:.875rem Mono,monospace;color:var(--muted)}
 summary span{margin-left:auto}
 details[open] summary svg{transform:rotate(180deg)}
 details p{line-height:1.65;max-width:65ch;margin-bottom:1.25rem;color:var(--sub)}
+details a{color:var(--org);text-underline-offset:.2em}
 footer{margin:2.5rem 0}footer small{float:right;font-size:.8rem}
 dialog{background:var(--card);color:var(--ink);width:min(29rem,94vw);max-height:88dvh;padding:1.3rem 1.5rem;border:1px solid var(--rule);border-radius:12px}
 dialog::backdrop{background:#10100dcf}
