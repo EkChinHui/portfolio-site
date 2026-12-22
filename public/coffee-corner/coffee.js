@@ -223,7 +223,7 @@ function act(id,arg){
   case 'practiceArt':
    if(pumping()||s.hot||s.valve)return tell('Stop the flow before pouring.');
    if(s.latte)return tell('Tap your cup to finish the latte first.');
-   startArt(false,5,2,true);break;
+   startArt(false,true);break;
   case 'practice':
    if(pumping()||s.hot||s.valve)return tell('Stop the flow before steaming milk.');
    if(!s.milk)return tell('Enjoy the latte first to refill the jug.');

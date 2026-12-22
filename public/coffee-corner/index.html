@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coffee corner | Ek Chin Hui</title>
 <meta name="description" content="Explore Ek Chin Hui’s Gaggiuino Silvia and DF54 in a playable espresso simulation.">
-<link rel="stylesheet" href="style.css"><script defer src="counter.js"></script><script defer src="latte.js"></script><script defer src="coffee.js"></script>
+<link rel="stylesheet" href="style.css"><script defer src="counter.js"></script><script defer src="milk.js"></script><script defer src="latte.js"></script><script defer src="coffee.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -38,8 +38,11 @@
 
    <button id="artPad" aria-label="Pour milk into the cup" aria-describedby="artStatus" hidden></button>
    <div id="artSettings" hidden>
-    <input type="range" min="1" max="9" value="5" id="flow" aria-label="Milk flow">
-    <input type="range" min="1" max="9" value="2" id="height" aria-label="Pitcher height">
+    <button id="design" aria-haspopup="dialog" aria-label="Design"></button>
+    <span role="group" aria-label="Jug height">
+     <button id="low" aria-label="Low, lays white foam"></button>
+     <button id="high" aria-label="High, sinks and cuts"></button>
+    </span>
    </div>
    <div id="artStatus" role="status"></div>
    <div id="steamDisplay" hidden role="group" aria-label="Milk steaming">

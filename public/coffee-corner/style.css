@@ -136,8 +136,12 @@ dialog::backdrop{background:#10100dcf}
 /* The visible meters are pixels on the canvas. Retain the live, semantic readout. */
 #artPad{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab}
 #artPad:active{cursor:crosshair}
-#artSettings{position:absolute;top:0;left:0;width:100%;height:14%;display:flex;justify-content:space-around}
-#artSettings input{opacity:0;touch-action:none;width:46.25%;height:100%;margin:0;cursor:ew-resize}
+/* Clear hit areas over the panel that artPanel draws on the canvas. */
+#artSettings{position:absolute;top:0;left:0;width:100%;height:14%}
+#artSettings span{display:contents}
+#artSettings button{position:absolute;top:0;height:100%;border-radius:4px;touch-action:none;-webkit-tap-highlight-color:transparent}
+#artSettings button:focus-visible{outline:0}
+#design{left:0;width:55%}#low{left:55%;width:22%}#high{left:77%;width:23%}
 .art #refill:disabled,.art #practice:disabled{opacity:.55}
 .art #artPad{cursor:crosshair;outline-offset:-2px}
 #artPad[aria-disabled=true]{cursor:default}
