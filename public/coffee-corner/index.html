@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" id="top">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffee corner | Ek Chin Hui</title>
+<meta name="description" content="Explore Ek Chin Hui’s Gaggiuino Silvia and DF54 in a playable espresso simulation.">
+<link rel="stylesheet" href="style.css"><script defer src="counter.js"></script><script defer src="latte.js"></script><script defer src="coffee.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="cup" viewBox="0 0 16 16">
+ <path fill="currentColor" d="M4 1h1v2H4zm1 2h1v2H5zm3-3h1v2H8zm1 2h1v2H9zM1 6h14v5h-3v1h-2v1H4v-1H2v-1H1zm11 1v3h2V7zM0 14h14v1H0z" fill-rule="evenodd"/></symbol>
+ <symbol id="chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+ <symbol id="tool" viewBox="0 0 20 20"><path fill="currentColor" d="M12 1h4v1h-1v1h-1v1h-1v2h1v1h2V6h1V5h1V4h1v5h-1v1h-1v1h-5v1h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H2v-1H1v-3h1v-1h1v-1h1v-1h1v-1h1v-1h1V9h1V8h1V4h1V3h1V2h1z"/></symbol>
+</svg>
+<div class="shell">
+<nav aria-label="Main">
+ <a href="https://www.ekchinhui.com/">home</a><a href="https://www.ekchinhui.com/projects">projects</a><a href="https://www.ekchinhui.com/blog">blog</a><a href="#top" aria-current="page">playground</a>
+ <button id="motion" aria-label="Pause animation"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg></button>
+ <button id="theme" aria-label="Light theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+</nav>
+<main>
+<header>
+ <div><h1>Coffee corner<span>.</span></h1>
+ <p>My Gaggiuino Silvia V3 and DF54. Fancy a coffee?</p></div>
+ <div class="tools">
+ <button id="sound" aria-label="Turn sound on"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path id="waves" d="m16 9 6 6m0-6-6 6"/></svg><span>Sound off</span></button>
+ <button id="reset" aria-label="Reset station"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg>Reset</button>
+ </div>
+</header>
+<div class="station">
+ <div class="bench">
+  <div id="frame"><div id="scene">
+   <canvas id="counter" width="260" height="190" role="img" aria-label="Black Rancilio Silvia with raised Gaggiuino display, three rocker switches, steam wand and chicken magnet. DF54 grinder on the left, milk jug on the right."></canvas>
+   <div id="objects"></div>
+   <span id="tip" hidden></span>
+  </div>
+
+   <button id="artPad" aria-label="Pour milk into the cup" aria-describedby="artStatus" hidden></button>
+   <div id="artSettings" hidden>
+    <input type="range" min="1" max="9" value="5" id="flow" aria-label="Milk flow">
+    <input type="range" min="1" max="9" value="2" id="height" aria-label="Pitcher height">
+   </div>
+   <div id="artStatus" role="status"></div>
+   <div id="steamDisplay" hidden role="group" aria-label="Milk steaming">
+    <div id="texture" role="meter" aria-label="Milk texture" aria-valuemin="0" aria-valuemax="100"></div>
+    <div id="heat" role="meter" aria-label="Milk temperature in degrees Celsius" aria-valuemin="0" aria-valuemax="75"></div>
+    <div id="cue" role="status"></div>
+   </div>
+  </div>
+  <div class="row"><button id="guide"><svg viewBox="0 0 24 24"><path d="M2 4h7l3 2 3-2h7v15h-7l-3 2-3-2H2zM12 6v15"/></svg>Controls</button>
+  <button id="refill" hidden>Fresh milk</button>
+  <button id="practice" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16c4-5-4-7 0-12M12 16c4-5-4-7 0-13M18 16c4-5-4-7 0-12"/></svg><span>Steam milk</span></button>
+  <button id="quickArt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 4 7-1 12 6c5-7 15-2 9 6Z"/><path d="M12 17v-6"/></svg>Latte art</button>
+  <button id="exitSteam" hidden>Done</button>
+  <button id="hints" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg><span>Hints on</span></button></div>
+ </div>
+ <aside>
+
+  <div class="row"><h2>Shot monitor</h2><button id="speed">3× speed</button></div>
+  <button id="pick"><span id="profile"></span><svg viewBox="0 0 24 24"><use href="#chev"/></svg></button>
+  <div class="plot">
+    <div id="ticks" aria-hidden="true"><span>12</span><span>9</span><span>6</span><span>3</span><span>0</span></div>
+    <svg id="chart" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="Pressure in bar over time. Dashed line shows target pressure."><path d="M0 1H300M0 24H300M0 48H300M0 72H300M0 95H300M75 0V96M150 0V96M225 0V96" stroke="var(--rule)" stroke-width="1"/><path id="target"/><path id="actual"/></svg>
+    <div class="times"><span>0s</span><span>10s</span><span>20s</span><span>30s</span><span>40s</span></div>
+  </div>
+  <div class="readings">
+   <div><span>Boiler</span><b id="temp"></b><small>°C</small></div>
+   <div><span>Pressure</span><b id="bar"></b><small>bar</small></div>
+   <div><span>Time</span><b id="time"></b><small>s</small></div>
+   <div><span>Yield</span><b id="weight"></b><small>g</small></div>
+  </div>
+  <div class="prompt">
+   <p id="message" role="status"></p>
+   <button id="next"><svg aria-hidden="true"><use href="#cup"/></svg><span></span></button>
+  </div>
+ </aside>
+</div>
+<canvas id="band" width="360" height="6" aria-hidden="true"></canvas>
+<section class="notes">
+ <h2><svg><use href="#tool"/></svg>Silvia mod log</h2>
+ <details><summary>Gaggiuino <span>Shot profiles</span><svg viewBox="0 0 24 24"><use href="#chev"/></svg></summary><p>The screen sits above the cup warmer on my black Silvia. Tap it here to change the pressure profile. Try a gentle start and compare it with a flat nine-bar shot at the same grind.</p></details>
+ <details><summary>Pressure sensor <span>Pump feedback</span><svg viewBox="0 0 24 24"><use href="#chev"/></svg></summary><p>The dashed line is the target. The orange trace shows simulated pressure. A coarse grind offers less resistance, so the shot can run fast even with the pump working hard.</p></details>
+ <details><summary>Load cells <span>Shot weight</span><svg viewBox="0 0 24 24"><use href="#chev"/></svg></summary><p>The tray doubles as a scale. Try moving the cup mid-shot. The scale only counts what lands in the cup, so the pump will keep going until it reaches the target weight or times out.</p></details>
+</section>
+<footer>Ek Chin Hui <span>/</span> Coffee corner <small>Interactive simulation · Example profiles</small></footer>
+</main>
+</div>
+<dialog><div class="row"><h2 id="title"></h2><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="panel"></div></dialog>
+</body></html>
