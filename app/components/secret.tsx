@@ -19,3 +19,18 @@ export function CoffeeCup() {
     </svg>
   )
 }
+
+export const listeningCorner = '/listening-corner/index.html'
+
+// The shine swaps corners, so the record looks as if it is spinning.
+export function Record() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path fill="currentColor" d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1H5v-1H3v-1H2v-1H1v-2H0V5h1V3h1V2h1V1h2z" />
+      <path fill="var(--gruvbox-orange)" d="M6 5h4v1h1v4h-1v1H6v-1H5V6h1z" />
+      <path fill="var(--gruvbox-bg0)" d="M7 7h2v2H7z" />
+      <path className="stir-a" fill="var(--gruvbox-bg0)" d="M3 3h2v1H4v1H3zm8 9h1v-1h1v2h-2z" />
+      <path className="stir-b" fill="var(--gruvbox-bg0)" d="M11 3h2v2h-1V4h-1zM3 11h1v1h1v1H3z" />
+    </svg>
+  )
+}

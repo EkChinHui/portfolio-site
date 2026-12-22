@@ -1,0 +1,11 @@
+/* Only what differs from ../coffee-corner/style.css, which loads first. */
+.hit{touch-action:manipulation}
+.hit.drag{touch-action:none}
+.hit.disc{border-radius:50%}
+[data-part=crate]{touch-action:pan-y}
+.holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+#tip{z-index:6}
+.how{font:500 .88rem/1.35 Mono,monospace;color:var(--muted)}
+.more{margin-top:1.25rem;line-height:1.65;max-width:65ch;color:var(--sub)}
+.more a{color:var(--org);text-underline-offset:.2em}
+@media(max-width:560px){.how{font-size:.83rem}.how span{display:none}}
