@@ -10,3 +10,5 @@
 .more{margin-top:1.25rem;line-height:1.65;max-width:65ch;color:var(--sub)}
 .more a{color:var(--org);text-underline-offset:.2em}
 @media(max-width:560px){.how{font-size:.83rem}.how span{display:none}}
+/* Long titles and names wrap without crowding the row */
+#log summary{padding:.6rem 0;line-height:1.35}#log summary span{text-align:right}#log summary svg{flex:none}

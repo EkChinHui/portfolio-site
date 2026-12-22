@@ -1,8 +1,31 @@
 // Original music, written for this page. Each side has its own short pieces in
 // the mood of the record. None of them is taken from the album.
 //
-// chords: one entry per bar. Split a bar with +, and name a bass note after /.
-// tune:   note:beats, with r for a rest. t is a third of a beat.
+// ADDING TRACKS TO A RECORD
+// A record with no entry here still spins and crackles. To give it music, add one
+// under the id it has in records.js. Sides can come one at a time, and a side can
+// have any number of tracks; one to five of 30 to 60 seconds sit well.
+//
+//  submarine:{
+//   A:[
+//    {bpm:72,meter:4,style:'ballad',lead:'piano',strings:[2,4],
+//     chords:'Cmaj7 Am7 Fmaj7 G7',
+//     tune:'E5:2 G5:2 r:1 C5:1 E5:2 A5:3 G5:1 F5:2 D5:2'}
+//   ]
+//  },
+//
+// chords  One entry per bar. Split a bar with +, name a bass note after /.
+//         Endings it knows are in `qualities` below: m 7 m7 maj7 9 sus dim7 ...
+// tune    note:beats, with r for a rest. t is a third of a beat, so 2t is two.
+//         It has to be as long as the chords: bars times `meter`.
+// style   What the band does: ballad waltz late bossa triplets still dream swing
+// lead    Who plays the tune: piano tines vibes celesta guitar cello harp reed flute
+//         strings
+// bass, brushes  true to add them.  strings  [first bar, last bar], counted from 0
+// strum   For a waltz, who strums: guitar, unless you say harp
+//
+// Then say what is playing under `music` in records.js, for the collection log.
+// To check your notes:  node public/listening-corner/songs.js
 const songs={
  hers:{
   A:[
@@ -97,7 +120,8 @@ const songs={
 };
 const steps={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const pitch=name=>{
- const [,n,sign,octave]=name.match(/^([A-G])([#b]?)(\d?)$/);
+ const [,n,sign,octave]=name.match(/^([A-G])([#b]?)(\d?)$/)??[];
+ if(!n)throw new Error('Unknown note '+name);
  return steps[n]+(sign==='#'?1:sign==='b'?-1:0)+(octave===''?0:12*(+octave+1));
 };
 const qualities={'':[0,4,7],m:[0,3,7],6:[0,4,7,9],m6:[0,3,7,9],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],
@@ -215,4 +239,19 @@ function perform(song,random){
  }
  if(Math.abs(b-beats)>.001)throw new Error('Tune is '+b+' beats, chords are '+beats);
  return notes;
+}
+// Run from a terminal, this file checks the music instead of playing it.
+if(typeof process==='object'&&typeof window==='undefined'&&typeof importScripts==='undefined'){
+ const band=['piano','tines','vibes','celesta','guitar','cello','harp','reed','flute','strings'],styles=['ballad','waltz','late','bossa','triplets','still','dream','swing'];
+ for(const [id,sides] of Object.entries(songs))for(const [side,list] of Object.entries(sides))list.forEach((song,i)=>{
+  let says;
+  try{
+   if(!styles.includes(song.style))throw new Error('There is no style called '+song.style);
+   for(const who of [song.lead,song.strum??'guitar'])if(!band.includes(who))throw new Error('Nobody here plays '+who);
+   const notes=perform(song,()=>.5);
+   if(notes.some(n=>!Number.isFinite(n.midi+n.at+n.long)))throw new Error('A note or a length is not a number');
+   says='ok, '+Math.round(songSeconds(song))+' seconds';
+  }catch(e){says='PROBLEM: '+e.message;process.exitCode=1}
+  console.log(id+' '+side+(i+1)+'  '+says);
+ });
 }

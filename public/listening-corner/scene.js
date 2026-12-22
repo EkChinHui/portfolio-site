@@ -9,7 +9,9 @@ const plans={
  tall:{size:[240,386],lamp:[30,29,23],crate:[4,64,102],plant:[139,166],shelf:[108,10],board:[4,172,232,64],deck:[107,297],speaker:[177,66]}
 };
 const plan=()=>roomy.matches?plans.wide:plans.tall;
-glyphs['/']='112448';
+glyphs['/']='112448';glyphs['&']='4a4ba5';glyphs[':']='040040';
+// The pixel letters are plain capitals, so accents are left off in the scene only.
+const caps=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll("'",'’').toUpperCase();
 const blueGrey='#6f8f8b',walnut='#502e1e',walnutLight='#8a5334',lime='#a9b665',cream='#fff1cd';
 const mix=(a,b,t)=>a+(b-a)*t;
 function layer(w,h,paint){
@@ -176,34 +178,63 @@ function furniture(lit){
 const maps={};
 function mapFor(rx,ry){
  const key=rx+' '+ry;if(maps[key])return maps[key];
- const w=2*rx+1,h=2*ry+1,r=new Float32Array(w*h),turn=new Float32Array(w*h),light=new Float32Array(w*h);
+ const w=2*rx+1,h=2*ry+1,r=new Float32Array(w*h),turn=new Float32Array(w*h),light=new Float32Array(w*h),across=new Float32Array(w*h),down=new Float32Array(w*h);
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const u=(i-rx)/(rx+.4),v=(j-ry)/(ry+.4),k=j*w+i,a=Math.atan2(v,u);
-  r[k]=Math.hypot(u,v);turn[k]=a/(2*Math.PI);
+  r[k]=Math.hypot(u,v);turn[k]=a/(2*Math.PI);across[k]=u;down[k]=v;
   // Grooves throw light in a bow tie: a wide one from the lamp and a slim one.
   light[k]=.95*Math.abs(Math.cos(a+2.27))**26+.5*Math.abs(Math.cos(a+.72))**46+.13*Math.abs(Math.cos(a+2.5))**5;
  }
  const sheet=document.createElement('canvas');sheet.width=w;sheet.height=h;
  const g=sheet.getContext('2d'),image=g.createImageData(w,h);
- return maps[key]={w,h,r,turn,light,sheet,g,image};
+ return maps[key]={w,h,r,turn,light,across,down,sheet,g,image};
 }
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+// Five shades from shadow to glint. Two-colour vinyl has a second set, and `mix`
+// says which one shows at a point on the disc: x and y turn with the record.
+const black5=['#161514','#262422','#504945','#a08f7d','#fff1cd'].map(rgb),white5=['#8d8375','#bdb2a0','#ded3bf','#f3e9d5','#fffaf0'].map(rgb);
+const clear5=['#2a2927','#47443f','#767068','#b9b0a2','#fff6e0'].map(rgb),blue5=['#123044','#1d5673','#3486a8','#8cc6d6','#fff1cd'].map(rgb);
 const vinyls={
- black:['#161514','#262422','#504945','#a08f7d','#fff1cd'].map(rgb),
- navy:['#0f111d','#191e38','#2d3861','#7f8cb5','#fff1cd'].map(rgb)
+ black:{shades:black5},white:{shades:white5,pale:true},clear:{shades:clear5},
+ green:{shades:['#10241a','#1d4a32','#3b7f55','#93cc9c','#fff1cd'].map(rgb)},
+ violet:{shades:['#1d1330','#38215a','#5f3f8f','#a98bcb','#fff1cd'].map(rgb)},
+ pink:{shades:['#8a4458','#bf6c82','#e096a6','#f3bfc6','#fff4e6'].map(rgb),pale:true},
+ // Black and white, stirred together
+ marble:{shades:white5,second:black5,pale:true,mix:(x,y)=>{const a=Math.atan2(y,x),d=Math.hypot(x,y);return Math.sin(3*a+9*d+2.2*Math.sin(6*x+4*y))+.7*Math.sin(5*a-13*d+3*Math.sin(5*y-3*x))+.4*Math.sin(23*x+17*y)>.25}},
+ // A pool of blue in the middle, ragged at its edge
+ cerulean:{shades:clear5,second:blue5,mix:(x,y)=>{const a=Math.atan2(y,x);return Math.hypot(x,y)<.74+.07*Math.sin(5*a)+.05*Math.sin(11*a+1)}},
+ chocolate:{shades:['#8f3f55','#c4687c','#e58f9f','#f5bcc4','#fff4e6'].map(rgb),second:['#1f120d','#3a2218','#5f3b2a','#a87c5f','#fff1cd'].map(rgb),mix:x=>x<0}
 };
+// How far a point is outside a heart that just fits the platter; negative inside.
+// Two round shoulders, and straight sides that meet at the tip.
+function heartGap(x,y){
+ x=Math.abs(x);
+ return y>-.034?(x-(.98-y)*.759)*.797:Math.hypot(x-.38,y+.33)-.49;
+}
 // Fine uneven streaks pressed into the grooves. They turn with the record.
 const streaks=Float32Array.from({length:97*128},(_,i)=>{const v=Math.sin(i*127.1+(i%97)*3.7)*43758.5;return v-Math.floor(v)});
 const specks=Array.from({length:230},(_,i)=>({r:.42+.55*((i*.7548777)%1),turn:(i*.5698403)%1,t:.12+.8*((i*.31831)%1),big:i%6===0}));
+// Swirls are worked out once, on a 256 by 256 grid over the record, then looked up.
+const swirls=skin=>{
+ if(!skin.mix||skin.map)return skin.map;
+ skin.map=new Uint8Array(65536);
+ for(let j=0;j<256;j++)for(let i=0;i<256;i++)skin.map[j<<8|i]=skin.mix((i-127.5)/126,(j-127.5)/126)?1:0;
+ return skin.map;
+};
 function drawRecord(x,y,rx,ry,{record,letter='A',turned=0,dust,look}){
  rx=Math.max(4,Math.round(rx));ry=Math.max(1,Math.round(ry));
- const m=mapFor(rx,ry),{w,h,r,turn,light,image}=m,px=image.data,shades=vinyls[record.vinyl],label=rgb(record.label),print=rgb(record.print);
- const paperEdge=.335,mark=parseInt,bits=glyphs[letter];
+ const m=mapFor(rx,ry),{w,h,r,turn,light,image}=m,px=image.data,skin=vinyls[record.vinyl],label=rgb(record.label),print=rgb(record.print);
+ const {across,down}=m,heart=record.shape==='heart',ct=Math.cos(turned*2*Math.PI),st=Math.sin(turned*2*Math.PI);
+ // Label sizes are for an LP. A single's label is smaller, and its print with it.
+ const swirl=swirls(skin),paperEdge=.335,shrink=record.single?1.16:1,mark=parseInt,bits=glyphs[letter];
  for(let k=0,q=0;k<r.length;k++,q+=4){
-  const d=r[k];
-  if(d>1.006){px[q+3]=0;continue}
+  const x=across[k]*ct+down[k]*st,y=down[k]*ct-across[k]*st;
+  let d=r[k];const rim=heart?heartGap(x,y)+1:d;
+  if(rim>1.006){px[q+3]=0;continue}
+  const shades=swirl&&swirl[(y*126+128&255)<<8|(x*126+128&255)]?skin.second:skin.shades;
   let col;const i=k%w,j=(k/w)|0,th=threshold(i,j),spin=turn[k]-turned;
-  if(d<paperEdge){
+  if(d*shrink<paperEdge){
+   d*=shrink;
    // Paper label, with print that shows it turning
    const a=spin*2*Math.PI,u=d*Math.cos(a),v=d*Math.sin(a);
    col=label;
@@ -218,7 +249,7 @@ function drawRecord(x,y,rx,ry,{record,letter='A',turned=0,dust,look}){
   }else{
    const ring=Math.round(d*96),streak=streaks[ring*128+((spin%1+1)*128&127)];
    let v;
-   if(d>.982)v=.3+light[k]*.6;
+   if(rim>.982)v=.3+light[k]*.6;
    else{
     const g=look?look[Math.min(look.length-1,Math.floor(d*look.length))]:.4;
     // Quiet gaps are smooth: dark, with one clean glint where the light falls.
@@ -232,7 +263,9 @@ function drawRecord(x,y,rx,ry,{record,letter='A',turned=0,dust,look}){
  if(dust&&rx>40)for(const s of specks){
   if(dust[dustCell(s.r,s.turn)]<s.t)continue;
   const a=(s.turn+turned)*2*Math.PI,i=Math.round(rx+rx*s.r*Math.cos(a)),j=Math.round(ry+ry*s.r*Math.sin(a));
-  for(let n=0;n<(s.big?2:1);n++){const q=(j*w+i+n)*4;px[q]=214;px[q+1]=200;px[q+2]=170;px[q+3]=255}
+  if(heart&&heartGap(s.r*Math.cos(s.turn*2*Math.PI),s.r*Math.sin(s.turn*2*Math.PI))>-.03)continue;
+  const [sr,sg,sb]=skin.pale?[110,96,80]:[214,200,170];
+  for(let n=0;n<(s.big?2:1);n++){const q=(j*w+i+n)*4;px[q]=sr;px[q+1]=sg;px[q+2]=sb;px[q+3]=255}
  }
  m.g.putImageData(image,0,0);
  c.drawImage(m.sheet,Math.round(x)-rx,Math.round(y)-ry);
@@ -241,7 +274,7 @@ function drawRecord(x,y,rx,ry,{record,letter='A',turned=0,dust,look}){
 function lookOf(side,levels){
  return Float32Array.from({length:240},(_,i)=>{
   const r=(i+.5)/240,n=side.tracks.findIndex(t=>r<=t.r0+.001&&r>=t.r1-.001);
-  if(n<0)return r>.945||r<.41?.1:0;
+  if(n<0)return (r>side.size.start&&r<side.size.edge)||r<side.size.lock+.01?.1:0;
   const {r0,r1}=side.tracks[n],l=levels[n];if(!l)return .4;
   const j=Math.floor((r0-r)/(r0-r1)*l.length/2);let e=0,count=0;
   for(let q=Math.max(0,j-30);q<Math.min(l.length/2,j+30);q++){e+=l[q*2];count++}
@@ -307,34 +340,52 @@ function soundTag([x,y],on,hot){
  const label=on?'SOUND ON':'SOUND OFF';
  letters(label,x+4+Math.round((48-textWidth(label))/2),y+9,on?lime:black);
 }
+function shorten(text,space){
+ if(textWidth(text)<=space)return text;
+ const words=text.split(' ');
+ while(words.length>1&&textWidth(words.join(' ')+'…')>space)words.pop();
+ return words.join(' ').replace(/[ ,&/]+$/,'')+'…';
+}
+function wrap(text,space){
+ if(textWidth(text)<=space)return [text];
+ const words=text.split(' ');let first=words.shift();
+ while(textWidth(first+' '+words[0])<=space)first+=' '+words.shift();
+ return [first,shorten(words.join(' '),space)];
+}
 // The side as the needle meets it. Outer edge on the right, as in the scene.
-function board({title,artist,rpm,line:status,side,levels,needle,height,down,good,groove}){
+function board({title,artist,front,rpm,line:status,side,levels,needle,height,down,good,groove}){
  const [x,y,w,h]=plan().board,narrow=h<70;
  round(x-1,y-1,w+2,h+2,tan,4);round(x,y,w,h,black,3);
- letters(title,x+7,y+6,cream);letters(artist,x+11+textWidth(title),y+6,tan);
+ // Long names give way to the speed: first the artist goes, then the end of the title.
+ const space=w-20-textWidth(rpm),name=shorten(title,space);
+ letters(name,x+7,y+6,cream);if(textWidth(name)+4+textWidth(artist)<=space)letters(artist,x+11+textWidth(name),y+6,tan);
  letters(rpm,x+w-7-textWidth(rpm),y+6,brass);
  const mx=x+7,my=y+16,mw=w-14,mh=narrow?26:32,mid=my+mh/2;
- const across=r=>mx+Math.round((r-lockR)/(edgeR-lockR)*(mw-1));
+ const {lock,edge:rimR}=side?.size??cuts12,across=r=>mx+Math.round((r-lock)/(rimR-lock)*(mw-1));
  rect(mx,my,mw,mh,'#2a1d17');
  if(side){
   side.tracks.forEach((t,n)=>{
    const from=across(t.r1),to=across(t.r0),l=levels[n];
    for(let i=from;i<=to;i++){
-    const f=(to-i)/Math.max(1,to-from);let v=.3;
+    const f=(to-i)/Math.max(1,to-from);let v=side.blank?0:.3;
     if(l){const j=Math.floor(f*(l.length/2-1)),k=Math.max(1,Math.floor(l.length/2/(to-from)));v=0;for(let q=j;q<Math.min(l.length/2,j+k);q++)v+=l[q*2]/255;v/=k}
     const tall=Math.max(1,Math.round(v**1.7*(mh/2-1)*1.35)),done=t.g0+(t.g1-t.g0)*f<groove;
     rect(i,mid-tall,1,2*tall,l?(done?orange:i%2?'#8b5a3a':'#a56a42'):grey);
    }
    const name=String(n+1);letters(name,Math.round((from+to-textWidth(name))/2),my+mh+3,groove>=t.g0&&groove<t.g1&&down?orange:tan);
   });
-  if(needle!==undefined&&needle<edgeR+.05){
+  if(needle!==undefined&&needle<rimR+.05){
    // The marker sinks towards the music as the needle comes down.
    const nx=clamp(across(needle),mx+3,mx+mw-4),col=good?lime:cream,top=Math.round(my+(1-height)*(mh/2-7));
    for(let j=0;j<mh;j+=down?1:3)rect(nx,my+j,1,down?1:2,col);
    if(!down)for(let i=0;i<4;i++)rect(nx-3+i,top+i,7-2*i,1,col);
    if(down)rect(nx-1,mid-1,3,3,cream);
   }
- }else letters('NO RECORD ON',mx+Math.round((mw-textWidth('NO RECORD ON'))/2),my+mh/2-3,grey);
+ }else{
+  // With nothing on the platter, it reads out the sleeve you are looking at.
+  const lines=[...wrap(caps(front.title),mw-8),shorten(caps(front.artist),mw-8)],top=my+Math.round((mh-(lines.length*9-3))/2);
+  lines.forEach((text,i)=>letters(text,mx+Math.round((mw-textWidth(text))/2),top+i*9,i===lines.length-1?tan:tea));
+ }
  letters(status,x+7,y+h-(narrow?9:11),tea);
 }
 function hintTag(text,x,y,up,bounce){

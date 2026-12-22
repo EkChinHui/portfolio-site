@@ -4,7 +4,9 @@
 // Lengths are in record radii, measured from the spindle: x to the right, y
 // towards you. Angles of the platter are in turns.
 const arm={x:1.28,y:-.62,length:1.53};
-const edgeR=.985,startR=.945,endR=.455,lockR=.4,gapR=.036,restSwing=0;
+const lockR=.4,restSwing=0;
+// Where the music starts and stops. A single only uses the middle of the platter.
+const cuts12={edge:.985,start:.945,end:.455,lock:lockR,gap:.036},cuts7={edge:.575,start:.545,end:.42,lock:.375,gap:.03};
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const frac=v=>v-Math.floor(v);
 // Where the needle sits for a swing of the arm, and the swing for a radius.
@@ -17,17 +19,17 @@ function swingFor(r){
 const maxSwing=swingFor(.36);
 // Cuts a side. Each track takes room for its length, and the spiral opens up
 // between tracks, at the start and in the run-out, so those parts show as gaps.
-function cutSide(lengths,rpm){
- const turns=rpm===45?45/60:100/180,tracks=[],points=[[0,edgeR]];
- const total=lengths.reduce((a,b)=>a+b,0),room=startR-endR-gapR*(lengths.length-1);
- let g=3.2,r=startR;points.push([g,r]);
+function cutSide(lengths,rpm,size=cuts12){
+ const turns=rpm===45?45/60:100/180,tracks=[],points=[[0,size.edge]];
+ const total=lengths.reduce((a,b)=>a+b,0),room=size.start-size.end-size.gap*(lengths.length-1);
+ let g=3.2,r=size.start;points.push([g,r]);
  lengths.forEach((seconds,i)=>{
-  if(i){g+=1.3;r-=gapR;points.push([g,r])}
+  if(i){g+=1.3;r-=size.gap;points.push([g,r])}
   const g0=g,r0=r;g+=seconds*turns;r-=room*seconds/total;points.push([g,r]);
   tracks.push({g0,g1:g,r0,r1:r});
  });
- points.push([g+2.6,lockR]);
- return {tracks,points,lock:g+2.6,turns,rpm};
+ points.push([g+2.6,size.lock]);
+ return {tracks,points,lock:g+2.6,turns,rpm,size};
 }
 function follow(points,v,from,to){
  // Points run outside in: turns go up while radii go down.
@@ -41,7 +43,7 @@ const radiusOf=(side,g)=>follow(side.points,g,0,1);
 const grooveAt=(side,r)=>follow(side.points,r,1,0);
 const trackAt=(side,g)=>side.tracks.findIndex(t=>g>=t.g0&&g<t.g1);
 // The gap ahead of a track, counting the lead-in as the first one.
-const gapAt=(side,r)=>side.tracks.findIndex((t,i)=>r<=(i?side.tracks[i-1].r1:edgeR+.012)+.004&&r>=t.r0-.003);
+const gapAt=(side,r)=>side.tracks.findIndex((t,i)=>r<=(i?side.tracks[i-1].r1:side.size.edge+.012)+.004&&r>=t.r0-.003);
 
 // Dust lies in cells that turn with the record.
 const SECTORS=36,RINGS=9;
@@ -56,7 +58,7 @@ const freshDeck=()=>({
 });
 // What the platter wants to do, in turns a second.
 const aim=d=>d.knob===45?45/60:d.knob?100/180:0;
-const overRecord=d=>d.disc&&radiusAt(d.swing)<edgeR+.02;
+const overRecord=d=>d.disc&&radiusAt(d.swing)<d.side.size.edge+.02;
 const parked=d=>!d.down&&d.swing<.1;
 
 function platterStep(d,dt){
@@ -83,7 +85,7 @@ function land(d,speed,random){
  let hit=clamp((speed-1.7)/5,0,1),at=r;
  // A hard landing hops across a few grooves before it settles.
  if(hit>.12)at+=(random()<.5?-1:1)*(.012+.05*hit)*(.6+.4*random());
- at=clamp(at,lockR,edgeR);
+ at=clamp(at,d.side.size.lock,d.side.size.edge);
  const g=grooveAt(d.side,at);
  // The spiral only passes under the needle once a turn, so take the nearest one.
  d.slot=Math.round(g-d.turned);

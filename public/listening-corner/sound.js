@@ -8,14 +8,20 @@ function pressRecord(record){
  if(!presser){
   try{presser=new Worker('press.js')}catch{return}
   presser.onmessage=({data})=>{
-   const {id,side,i,left,right,levels,rate}=data,key=id+side,cut=sideOf(id,side);owed--;
+   const {id,side,i,left,right,levels,rate,error}=data,key=id+side,cut=sideOf(id,side);owed--;
+   // A slip in the notes leaves that one track quiet, and says where to look.
+   if(error)return console.error('songs.js: '+id+', side '+side+', track '+(i+1)+': '+error);
    (pressed[key]??=[])[i]=levels;
    const track={type:'track',key,g0:cut.tracks[i].g0,left,right,rate};
    if(needleNode)needleNode.port.postMessage(track,[left.buffer,right.buffer]);else waiting.push(track);
    freshLook(key);
   };
  }
- for(const side of ['A','B'])if(!pressed[record.id+side]){pressed[record.id+side]=[];owed+=songs[record.id][side].length;presser.postMessage({id:record.id,side})}
+ for(const side of ['A','B'])if(!pressed[record.id+side]){
+  pressed[record.id+side]=[];
+  const count=musicOn(record.id,side).length;
+  if(count){owed+=count;presser.postMessage({id:record.id,side})}
+ }
 }
 // Keep one record's audio at a time, so a phone never holds the whole crate.
 function forgetOthers(id){

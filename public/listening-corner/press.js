@@ -192,7 +192,8 @@ function press(song,seed){
 }
 if(typeof importScripts==='function'&&typeof document==='undefined')onmessage=({data:{id,side}})=>{
  songs[id][side].forEach((song,i)=>{
-  const track=press(song,1000*i+side.charCodeAt(0));
+  let track;
+  try{track=press(song,1000*i+side.charCodeAt(0))}catch(e){return postMessage({id,side,i,error:e.message})}
   postMessage({id,side,i,...track},[track.left.buffer,track.right.buffer,track.levels.buffer]);
  });
 };

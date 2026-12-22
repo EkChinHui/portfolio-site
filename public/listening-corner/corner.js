@@ -3,14 +3,21 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 let d=freshDeck(),hints=true,paused=calm.matches,clock=0,lit=true,squeak=0;
 // The front sleeve in the crate, the record that is out, and where its disc is:
 // 'sleeve' on the ledge, 'deck', in your 'hand', or on its way between them.
-let pick=0,flick=0,taken=null,letter='A',place='crate',hand=null;
+let pick=0,flick=0,riffle=null,taken=null,letter='A',place='crate',hand=null;
 let queue=[],glide=null,drag=null,loose=null,hot=null;
 let notice='',noticeFor=0,sparkFor=0,vu=[0,0],slowVu=[0,0],slowFor=0,ready='';
 let played={},sped={},nudged=false,asked=false,dusts={},cuts={},looks={};
 const keys=new Set();
 const recordOf=id=>records.find(r=>r.id===id);
 const current=()=>taken===null?null:records[taken];
-const sideOf=(id,side)=>cuts[id+side]??=cutSide(songs[id][side].map(songSeconds),recordOf(id).rpm);
+const musicOn=(id,side)=>songs[id]?.[side]??[];
+// A side with no music yet still has plain bands to line the needle up with.
+function sideOf(id,side){
+ if(cuts[id+side])return cuts[id+side];
+ const record=recordOf(id),music=musicOn(id,side),bands=record.single?1:4;
+ const lengths=music.length?music.map(song=>{try{return songSeconds(song)}catch{return 40}}):Array(bands).fill(44);
+ return cuts[id+side]=Object.assign(cutSide(lengths,record.rpm,record.single?cuts7:cuts12),{blank:!music.length});
+}
 const dustOf=key=>dusts[key]??=dusty();
 const sideKey=()=>current()?current().id+letter:'';
 function freshLook(key){delete looks[key]}
@@ -85,7 +92,7 @@ function toggleLever(){
  if(busy())return;
  if(d.down){d.lever=true;ping(260,.05,'triangle',.03);return}
  if(place!=='deck')return say('No record on yet');
- if(!overRecord(d)){glide={to:swingFor(.966)};return}
+ if(!overRecord(d)){glide={to:swingFor(d.side.size.edge-.019)};return}
  d.lever=!d.lever;ping(230,.05,'triangle',.03);
 }
 function runQueue(dt){
@@ -121,6 +128,8 @@ function update(dt){
  }
  for(let left=dt;left>1e-6;left-=.008)deckStep(d,Math.min(.008,left));
  if(!drag&&flick)flick=Math.abs(flick)<.02?0:flick*Math.exp(-dt*14);
+ // A quick swipe runs through a few sleeves before it settles.
+ if(riffle&&(riffle.wait-=dt)<=0){turnCrate(riffle.way);riffle=--riffle.left?{...riffle,wait:.11}:null}
  for(const e of d.events.splice(0)){
   if(e.type==='lift')thump(.05);
   if(e.type==='land'){
@@ -151,7 +160,7 @@ function heldKeys(dt){
  if(side&&!d.down){
   d.lever=true;glide=null;
   // Cross the empty stretch quickly, then slow down over the grooves.
-  const r=radiusAt(d.swing),rate=r>edgeR+.03?.55:.055*fine;
+  const r=radiusAt(d.swing),rate=r>(d.side?.size.edge??1)+.03?.55:.055*fine;
   d.swing=clamp(d.swing+side*rate*dt,0,maxSwing);
  }
  if(keys.has('ArrowDown')&&!d.down&&overRecord(d)){
@@ -202,9 +211,14 @@ const parts=[
  {id:'crate',name:()=>place!=='crate'&&records.length===1?'Put the record back':records.length>1?'Crate: '+records[pick].title+' by '+records[pick].artist:'Take out '+records[0].title,keys:records.length>1?'← → flick, Enter takes it out':'Enter',
   box:()=>{const [x,y]=plan().crate;return [x,y+4,94,70]},
   tap(){if(place!=='crate'&&records.length===1)return !busy()&&fileAway();takeOut(pick)},
+  start(){drag.when=performance.now();riffle=null},
   move(p){flick=clamp((p.x-drag.x)/40,-1,1)},
   end(p){
-   if(Math.abs(flick)>.35&&records.length>1&&p.x<plan().crate[0]+110){turnCrate(-Math.sign(flick));return}
+   if(Math.abs(flick)>.35&&records.length>1&&p.x<plan().crate[0]+110){
+    const way=-Math.sign(flick),pace=Math.abs(p.x-drag.x)/Math.max(40,performance.now()-drag.when),more=Math.min(4,Math.floor(pace*8));
+    turnCrate(way);if(more&&!calm.matches)riffle={way,left:more,wait:.11};
+    return;
+   }
    if(p.x>plan().crate[0]+104&&place==='crate')takeOut(pick);
   },
   key(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){turnCrate(e.key==='ArrowRight'?1:-1);return true}}},
@@ -377,15 +391,15 @@ function placeParts(){
 let wall=null,wallAt=-1,things=null,laid='';
 function dirty(){things=null;wallAt=-1}
 function statusLine(){
- if(!d.disc)return taken===null?'PICK SOMETHING TO PLAY':'SIDE '+letter+' · IN ITS SLEEVE';
+ if(!d.disc)return taken===null?'PICK SOMETHING TO PLAY':sideOf(current().id,letter).blank?'NO MUSIC ON THIS ONE YET':'SIDE '+letter+' · IN ITS SLEEVE';
  const side='SIDE '+letter+' · ',n=d.side.tracks.length,r=radiusAt(d.swing);
  if(d.down){
   const t=trackAt(d.side,d.groove);
-  if(t>=0)return side+'TRACK '+(t+1)+' OF '+n;
+  if(t>=0)return side+(d.side.blank?'NO MUSIC YET':'TRACK '+(t+1)+' OF '+n);
   if(d.groove<d.side.tracks[0].g0)return side+'LEAD-IN';
   return d.groove>=d.side.tracks.at(-1).g1?side+'RUN-OUT':side+'BETWEEN TRACKS';
  }
- if(!overRecord(d))return side+n+' TRACKS';
+ if(!overRecord(d))return side+(d.side.blank?'NO MUSIC YET':n+(n===1?' TRACK':' TRACKS'));
  const gap=gapAt(d.side,r);
  if(gap>=0)return side+'OVER THE GAP BEFORE '+(gap+1);
  const t=d.side.tracks.findIndex(t=>r<=t.r0&&r>=t.r1);
@@ -450,7 +464,7 @@ function paint(){
  });
  const fly=flying();
  if(fly&&current())drawRecord(...fly,{record:current(),letter});
- board({title:(current()?.title??'Listening').toUpperCase(),artist:(current()?.artist??'corner').toUpperCase(),
+ board({title:caps(d.disc?current().title:'Listening'),artist:caps(d.disc?current().artist:'corner'),front:current()??records[pick],
   rpm:(still?Math.round(aim(d)*600)/10:d.platter*60).toFixed(1)+' RPM',line:statusLine(),
   side:d.side,levels:pressed[sideKey()]??[],needle:onDeck&&!parked(d)?r:undefined,height:d.height,down:d.down,good,groove:d.down?d.groove:-1});
  // One hint at a time, next to the thing it is about
@@ -508,7 +522,7 @@ function soundIcon(){
 }
 $('#sound').onclick=switchSound;
 $('#reset').onclick=()=>{
- d=freshDeck();queue=[];glide=drag=hand=taken=null;place='crate';letter='A';pick=0;flick=0;lit=true;
+ d=freshDeck();queue=[];glide=drag=hand=taken=riffle=null;place='crate';letter='A';pick=0;flick=0;lit=true;
  played={};sped={};nudged=asked=false;dusts={};notice='';noticeFor=0;keys.clear();dirty();paint();ping();
 };
 $('#hints').onclick=()=>{hints=!hints;$('#hints').setAttribute('aria-pressed',hints);$('#hints span').textContent=hints?'Hints on':'Hints off'};
@@ -516,8 +530,8 @@ $('#hints').onclick=()=>{hints=!hints;$('#hints').setAttribute('aria-pressed',hi
 const chev=()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.innerHTML='<use href="#chev"/>';return svg};
 for(const r of [...records].reverse()){
  const item=document.createElement('details'),head=document.createElement('summary'),by=document.createElement('span'),text=document.createElement('p');
- by.textContent=r.artist+' · '+r.rpm;head.append([r.title,r.edition].filter(Boolean).join(': ')+' ',by,chev());
- text.textContent=[r.why,r.note,r.music&&'The music here is '+r.music+', written for this page. It borrows the mood and leaves the songs alone.'].filter(Boolean).join(' ');
+ by.textContent=r.artist+'\u00a0·\u00a0'+r.rpm;head.append([r.title,r.edition].filter(Boolean).join(': ')+' ',by,chev());
+ text.textContent=[r.why,r.note,['A','B'].some(side=>musicOn(r.id,side).length)?r.music&&'The music here is '+r.music+', written for this page. It borrows the mood and leaves the songs alone.':'Its music is still to come, so for now it only crackles.'].filter(Boolean).join(' ');
  item.append(head,text);$('#log h2').after(item);
 }
 
