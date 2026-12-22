@@ -1,6 +1,11 @@
 const counter=document.querySelector('#counter'), graph=counter.getContext('2d',{alpha:false,willReadFrequently:true});
-const W=260,H=190;
-c=graph;
+const W=260,H=190,c=graph;
+function metal(x,y,w,h){
+ field(x,y,w,h,black,tea,(i,j)=>.43+.31*Math.cos(i*10/w-1.8)+.09*Math.sin(j*.4));
+}
+function ring(x,y,r){
+ disc(x,y,r,tea);disc(x,y,r-1,tan);disc(x,y,r-2,black);
+}
 function milkPanel(texture,degrees,cue){
  const lime='#b8c96d',amber='#fe9a52';
  // Stepped cursor, hatched fill and an unbroken target band, on the native grid.
@@ -302,13 +307,6 @@ function draw(readout,text,label){
   }
  }
  drawBand(t);
-}
-function drawBand(t){
- const b=document.querySelector('#band').getContext('2d');b.clearRect(0,0,360,6);b.fillStyle=orange;
- for(let y=0;y<6;y++)for(let x=0;x<360;x++){
-  const n=.5+.25*Math.sin(x*.09+t*.4)*Math.cos(y*.21-t*.3)+.25*Math.sin((x+y)*.05-t*.25);
-  if(threshold(x,y)<Math.sin(Math.PI*x/359)*(.12+.4*n))b.fillRect(x,y,1,1)
- }
 }
 
 function steamScreen(){

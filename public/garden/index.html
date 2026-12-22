@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garden | Ek Chin Hui</title>
+<meta name="description" content="The plants Ek Chin Hui grows at home, in pixel art.">
+<!-- Hidden behind the plant on the home page, so search engines should not give it away. -->
+<meta name="robots" content="noindex">
+<script>
+// Arrive in the theme the rest of the site is using.
+try{
+ const saved=localStorage.getItem('theme');
+ document.documentElement.classList.toggle('light',saved?saved==='light':!matchMedia('(prefers-color-scheme: dark)').matches);
+}catch{}
+</script>
+<!-- The page styles, fonts and drawing helpers are Coffee Corner's. -->
+<link rel="stylesheet" href="../coffee-corner/style.css"><link rel="stylesheet" href="garden.css">
+<script defer src="../coffee-corner/pixels.js"></script><script defer src="plants.js"></script><script defer src="garden.js"></script>
+</head>
+<body>
+<div class="shell">
+<nav aria-label="Main">
+ <a href="/">home</a><a href="/projects">projects</a><a href="/blog">blog</a>
+ <button id="motion" aria-label="Pause the breeze"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg></button>
+ <button id="theme" aria-label="Light theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+</nav>
+<main>
+<header>
+ <div><h1>Garden<span>.</span></h1>
+ <p>The plants I grow at home.</p></div>
+</header>
+<div id="scene">
+ <canvas id="garden" width="524" height="232" role="img" aria-label="Pixel art of my plants: some by a window, some on a black shelf under grow lights, and some on a wooden desk."></canvas>
+ <div id="plants" role="group" aria-label="Plants"></div>
+ <p class="unseen" id="message" role="status"></p>
+</div>
+<canvas id="band" width="360" height="6" aria-hidden="true"></canvas>
+<footer>Ek Chin Hui <span>/</span> Garden</footer>
+</main>
+</div>
+</body></html>

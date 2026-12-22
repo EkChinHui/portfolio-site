@@ -1,6 +1,6 @@
-// Dithered drawing on a small pixel grid, shared by Coffee Corner and Listening
-// Corner. Each page points `c` at the canvas context it wants to draw on.
-let c;
+// Drawing helpers shared by the hidden hobby pages: Coffee Corner, the garden and
+// the Listening corner.
+// They draw on `c`, the 2D context that each page declares for itself.
 // The same threshold matrix and cell order as app/components/dither/core.ts.
 const BAYER_8X8 = [
   [0, 32, 8, 40, 2, 34, 10, 42],
@@ -50,13 +50,7 @@ function oval(x,y,rx,ry,a,b,f){
   else rect(x-dx,y+j,dx*2+1,1,a);
  }
 }
-function metal(x,y,w,h){
- field(x,y,w,h,black,tea,(i,j)=>.43+.31*Math.cos(i*10/w-1.8)+.09*Math.sin(j*.4));
-}
-function ring(x,y,r){
- disc(x,y,r,tea);disc(x,y,r-1,tan);disc(x,y,r-2,black);
-}
-// Six-row bitmap type for every badge and display.
+// Six-row bitmap type shared by every badge and display.
 const glyphs={
  A:'699f99',B:'e9e99e',C:'788887',D:'e9999e',E:'f8e88f',F:'f8e888',
  G:'788b97',H:'99f999',I:'e4444e',J:'711196',K:'9aca99',L:'88888f',
@@ -84,5 +78,20 @@ function letters(str,x,y,col,size=1){
    for(let i=0;i<width;i++)if(row&(1<<(width-1-i)))rect(Math.round(x)+i*size,Math.round(y)+j*size,size,size,col);
   }
   x+=(width+1)*size;
+ }
+}
+function wrap(str,width){
+ const lines=[''];
+ for(const word of str.split(' ')){
+  const next=(lines.at(-1)+' '+word).trim();
+  if(textWidth(next)>width&&lines.at(-1))lines.push(word);else lines[lines.length-1]=next;
+ }
+ return lines;
+}
+function drawBand(t){
+ const b=document.querySelector('#band').getContext('2d');b.clearRect(0,0,360,6);b.fillStyle=orange;
+ for(let y=0;y<6;y++)for(let x=0;x<360;x++){
+  const n=.5+.25*Math.sin(x*.09+t*.4)*Math.cos(y*.21-t*.3)+.25*Math.sin((x+y)*.05-t*.25);
+  if(threshold(x,y)<Math.sin(Math.PI*x/359)*(.12+.4*n))b.fillRect(x,y,1,1)
  }
 }

@@ -1,5 +1,6 @@
 // The listening corner, drawn on one canvas. Things that stand still are drawn
 // once and kept. The record, arm, meters and hints are drawn every time.
+let c=null; // the 2D context that the helpers in pixels.js draw on
 const canvas=document.querySelector('#room'),stage=canvas.getContext('2d',{alpha:false});
 const RX=76,RY=46,SQUASH=RY/RX;
 const roomy=matchMedia('(min-width:600px)');
@@ -346,7 +347,7 @@ function shorten(text,space){
  while(words.length>1&&textWidth(words.join(' ')+'…')>space)words.pop();
  return words.join(' ').replace(/[ ,&/]+$/,'')+'…';
 }
-function wrap(text,space){
+function twoLines(text,space){
  if(textWidth(text)<=space)return [text];
  const words=text.split(' ');let first=words.shift();
  while(textWidth(first+' '+words[0])<=space)first+=' '+words.shift();
@@ -383,7 +384,7 @@ function board({title,artist,front,rpm,line:status,side,levels,needle,height,dow
   }
  }else{
   // With nothing on the platter, it reads out the sleeve you are looking at.
-  const lines=[...wrap(caps(front.title),mw-8),shorten(caps(front.artist),mw-8)],top=my+Math.round((mh-(lines.length*9-3))/2);
+  const lines=[...twoLines(caps(front.title),mw-8),shorten(caps(front.artist),mw-8)],top=my+Math.round((mh-(lines.length*9-3))/2);
   lines.forEach((text,i)=>letters(text,mx+Math.round((mw-textWidth(text))/2),top+i*9,i===lines.length-1?tan:tea));
  }
  letters(status,x+7,y+h-(narrow?9:11),tea);

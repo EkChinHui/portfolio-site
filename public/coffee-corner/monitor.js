@@ -57,14 +57,6 @@ function readMonitor(label,ready){
  txt('#temp',Math.round(s.temp)+' °C');txt('#bar',s.bar.toFixed(1)+' bar');
  txt('#time',s.time.toFixed(1)+' s');txt('#weight',s.yield.toFixed(1)+' g');
 }
-function wrap(str,width){
- const lines=[''];
- for(const word of str.split(' ')){
-  const next=(lines.at(-1)+' '+word).trim();
-  if(textWidth(next)>width&&lines.at(-1))lines.push(word);else lines[lines.length-1]=next;
- }
- return lines;
-}
 function tag([x,y,w,h],label,el,fill,color){
  // The one under the mouse or the keyboard gets a bright edge.
  if((el===lit||el.matches(':focus-visible'))&&!el.disabled)round(x-1,y-1,w+2,h+2,milkWhite,3);

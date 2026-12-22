@@ -474,19 +474,14 @@ function paint(){
   const [x,y,bw,bh]=part(next[0]).box(),below=['crate','ledge','arm','k33','k45','brush','lamp'].includes(next[0]);
   hintTag(next[1],x+bw/2,next[0]==='record'?y+20:next[0]==='arm'?y+bh+1:next[0]==='ledge'?y+bh+5:below?y+bh:y+2,below,bounce);
  }else if(hints&&next&&drag?.part.id==='arm'){const [x,y]=needlePoint();hintTag(next[1],x+6,Math.max(y+16,dy+48),true,0)}
- drawBand(wave);
+ thread(wave);
  placeParts();
  announce(statusLine());
 }
 // The same thread of dither as Coffee Corner, under the scene
-function drawBand(t){
- if(drawBand.at!==undefined&&(paused?drawBand.seen:clock-drawBand.at<120))return;
- drawBand.at=clock;drawBand.seen=paused;
- const b=$('#band').getContext('2d');b.clearRect(0,0,360,6);b.fillStyle=orange;
- for(let y=0;y<6;y++)for(let x=0;x<360;x++){
-  const n=.5+.25*Math.sin(x*.09+t*.4)*Math.cos(y*.21-t*.3)+.25*Math.sin((x+y)*.05-t*.25);
-  if(threshold(x,y)<Math.sin(Math.PI*x/359)*(.12+.4*n))b.fillRect(x,y,1,1)
- }
+function thread(t){
+ if(thread.at!==undefined&&(paused?thread.seen:clock-thread.at<120))return;
+ thread.at=clock;thread.seen=paused;drawBand(t);
 }
 // Screen readers hear changes once they have settled, not every step on the way.
 let settling=0;
@@ -507,7 +502,7 @@ $('#theme').onclick=()=>{
  const light=document.documentElement.classList.toggle('light');
  // The rest of the site reads the same choice.
  try{localStorage.setItem('theme',light?'light':'dark')}catch{}
- themeIcon();inks();dirty();drawBand.at=undefined;paint();
+ themeIcon();inks();dirty();thread.at=undefined;paint();
 };
 function motionIcon(){
  $('#motion').innerHTML=paused?'<svg viewBox="0 0 24 24"><path d="M7 4v16l12-8Z" fill="currentColor"/></svg>':pauseIcon;
