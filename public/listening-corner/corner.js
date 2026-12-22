@@ -453,8 +453,8 @@ function paint(){
  const next=suggest(),bounce=still?0:Math.round(Math.sin(clock*.006));
  if(noticeFor>0&&hints){const [x,y]=needlePoint();const away=place==='deck'&&!parked(d);hintTag(notice.toUpperCase(),away?x:dx,away?y+12:dy-20,away,0)}
  else if(hints&&next&&!drag&&next[0]){
-  const [x,y,bw,bh]=part(next[0]).box(),below=['crate','arm','k33','k45','brush','lamp'].includes(next[0]);
-  hintTag(next[1],x+bw/2,next[0]==='record'?y+20:next[0]==='arm'?y+bh+1:below?y+bh:y+2,below,bounce);
+  const [x,y,bw,bh]=part(next[0]).box(),below=['crate','ledge','arm','k33','k45','brush','lamp'].includes(next[0]);
+  hintTag(next[1],x+bw/2,next[0]==='record'?y+20:next[0]==='arm'?y+bh+1:next[0]==='ledge'?y+bh+5:below?y+bh:y+2,below,bounce);
  }else if(hints&&next&&drag?.part.id==='arm'){const [x,y]=needlePoint();hintTag(next[1],x+6,Math.max(y+16,dy+48),true,0)}
  drawBand(wave);
  placeParts();
@@ -513,7 +513,7 @@ const chev=()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg',
 for(const r of [...records].reverse()){
  const item=document.createElement('details'),head=document.createElement('summary'),by=document.createElement('span'),text=document.createElement('p');
  by.textContent=r.artist+' · '+r.rpm;head.append(r.title+' ',by,chev());
- text.textContent=[r.why,r.note,r.music&&r.music+', written for this page. It borrows the mood and leaves the songs alone.'].filter(Boolean).join(' ');
+ text.textContent=[r.why,r.note,r.music&&'The music here is '+r.music+', written for this page. It borrows the mood and leaves the songs alone.'].filter(Boolean).join(' ');
  item.append(head,text);$('#log h2').after(item);
 }
 

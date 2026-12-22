@@ -335,9 +335,12 @@ function board({title,artist,rpm,line:status,side,levels,needle,height,down,good
  letters(status,x+7,y+h-(narrow?9:11),tea);
 }
 function hintTag(text,x,y,up,bounce){
- const [w]=plan().size,tw=textWidth(text)+10,left=Math.round(clamp(x-tw/2,2,w-tw-2)),n=bounce;
+ const {size:[w],board:[bx,by,,bh]}=plan(),tw=textWidth(text)+10,n=bounce;
  // The arrow points at the part, and the words sit behind it.
  const ty=up?y+9:y-20;
+ // Stay inside the picture, and beside the display rather than over it.
+ let left=Math.round(clamp(x-tw/2,2,w-tw-2));
+ if(x<bx&&ty<by+bh+2&&ty+14>by)left=Math.min(left,bx-tw-4);
  round(left-1,ty-1,tw+2,14,tan,3);round(left,ty,tw,12,black,2);letters(text,left+5,ty+3,cream);
  for(let i=0;i<5;i++){
   const ay=up?y+n+5-i:y-n-6+i;

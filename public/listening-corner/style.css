@@ -5,6 +5,7 @@
 [data-part=crate]{touch-action:pan-y}
 .holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 #tip{z-index:6}
+@media(max-width:380px){#tip{white-space:normal;width:max-content;max-width:100%;text-align:center}}
 .how{font:500 .88rem/1.35 Mono,monospace;color:var(--muted)}
 .more{margin-top:1.25rem;line-height:1.65;max-width:65ch;color:var(--sub)}
 .more a{color:var(--org);text-underline-offset:.2em}
