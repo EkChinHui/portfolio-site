@@ -40,12 +40,15 @@ function createMilk(){
  const m={
   foam:make(N*N),tone:make(N*N),foam2:make(N*N),tone2:make(N*N),
   u:make(size),v:make(size),u2:make(size),v2:make(size),p:make(size),rhs:make(size),
-  backX:make(size),backY:make(size),wave:make(size),swell:make(size),energy:0
+  backX:make(size),backY:make(size),wave:make(size),swell:make(size),energy:0,grip:0
  };
  // Crema tiger stripes. 0 is dark espresso, 1 golden crema, 2 milky.
  for(let j=0;j<N;j++)for(let i=spans[2*j];i<=spans[2*j+1];i++){
   const x=(i-MID)/RES,y=(j-MID)/RES,r=Math.hypot(x,y),angle=Math.atan2(y,x);
-  m.tone[j*N+i]=.61+.14*Math.sin(angle*3+r*.32)+.17*Math.sin(r*.4+angle);
+  // Folded sheets, drawn out into pale threads where the first milk went in.
+  const a=x+7*Math.sin(y*.085+1.1)+3*Math.sin(y*.19-x*.07),b=y+8*Math.sin(x*.075+.6)+3*Math.sin(x*.17+y*.09);
+  const sheet=Math.sin(a*.13+b*.21+angle),thread=1-Math.abs(Math.sin(a*.1-b*.16+.8*Math.sin(b*.07)));
+  m.tone[j*N+i]=.5+.13*Math.sin(r*.3+angle*2)+.15*sheet+.42*thread**3*(.5+.5*Math.sin(a*.09+b*.05+2))*smooth(4,26,r);
  }
  return m;
 }
@@ -80,15 +83,16 @@ function nearStream(jet,reach,scale,offX,offY,max,visit){
  }
 }
 const TUNE={
- push:24,pushR:4,pull:.22,         // low spout: forward nudge, its reach, sideways drag
- drag:.4,dragR:3.6,sink:-420,      // high cut: wake strength, its reach, surface drawn under
- friction:5.5,foamFriction:1.8,visc:12, // how soon the surface settles
- sharp:.34,seam:1.04,lace:.53,     // clean edges, crema kept between layers and leaves
- sor:1.78,iters:34                 // pressure solver
+ push:30,swing:80,pushR:4.5,pull:.22, // low spout: forward nudge, extra when swinging, reach, sideways drag
+ drag:.43,dragR:3,sink:-420,         // high cut: wake strength, its reach, surface drawn under
+ friction:2.8,foamFriction:1,grip:3.4,visc:12, // how soon the surface settles, and sooner under a cut
+ sharp:.05,lace:.55,                  // a trace of edge tension, crema folded between leaves
+ sor:1.78,iters:34                    // pressure solver
 };
 // jet: x0,y0 to x1,y1 is the path this step; area is the surface it adds;
 // lift 0 lays foam on top, 1 plunges under it; dwell 0..1 is how settled a high
-// stream is, and lets it bring coffee up; pace is the steadied speed in px/s; skin 0..1 opens dark crema.
+// stream is, and lets it bring coffee up; pace is the steadied speed in px/s; skin 0..1 opens dark crema;
+// swing 0..1 is how hard the jug is being rocked.
 function stirMilk(m,dt,jet){
  const g=flowGrid,{u,v,u2,v2,p,rhs}=m;
  if(jet){
@@ -100,7 +104,7 @@ function stirMilk(m,dt,jet){
   const reach=low>.5?TUNE.pushR*2:TUNE.dragR*4;
   // The wake is sharpest under the stream with long, soft shoulders.
   const wake=low>.5?d=>Math.exp(-((d/TUNE.pushR)**2)):d=>Math.exp(-d/TUNE.dragR);
-  const pullX=vx*(low*TUNE.pull+cut*TUNE.drag),pullY=vy*(low*TUNE.pull+cut*TUNE.drag)+low*TUNE.push;
+  const pullX=vx*(low*TUNE.pull+cut*TUNE.drag),pullY=vy*(low*TUNE.pull+cut*TUNE.drag)+low*(TUNE.push+TUNE.swing*jet.swing);
   const grip=Math.min(1,push+cut);
   if(grip>0){
    nearStream(jet,reach,1,HALF,HALF-.5,CELLS,(k,d)=>{if(g.openU[k])u[k]+=(pullX-u[k])*grip*wake(d)});
@@ -144,9 +148,11 @@ function stirMilk(m,dt,jet){
  if(jet)land(m,dt,jet);
  // Momentum rides along, spreads and settles. Foam is stiffer than coffee.
  let energy=0;
+ m.grip+=((jet?jet.lift:m.grip)-m.grip)*Math.min(1,dt*8);
+ const settle=TUNE.friction+TUNE.grip*m.grip;
  for(const k of order){
   const i=k%ROW,j=(k-i)/ROW;
-  const hold=Math.exp(-dt*(TUNE.friction+TUNE.foamFriction*m.foam[(2*j+1)*N+2*i+1]));
+  const hold=Math.exp(-dt*(settle+TUNE.foamFriction*m.foam[(2*j+1)*N+2*i+1]));
   if(g.openU[k]){
    const a=u[k],b=(v[k]+v[k-1]+v[k+ROW]+v[k+ROW-1])/4;
    u2[k]=lookup(u,i-dt*a,j-dt*b)*hold;
@@ -203,7 +209,7 @@ function carry(m,dt){
      +b3*(a0*foam[o-1]+a1*foam[o]+a2*foam[o+1]+a3*foam[o+2]);
     f=limit(f,Math.min(A,B,C,D),Math.max(A,B,C,D));
     // Silky foam holds a clean edge instead of dissolving as it moves.
-    f+=TUNE.sharp*m.silk*Math.min(1,shift)*f*(1-f)*(2*f-TUNE.seam);
+    f+=TUNE.sharp*m.silk*Math.min(1,shift)*f*(1-f)*(2*f-1);
    }
    foam2[q]=f;
    tone2[q]=(tone[b]*(1-s)+tone[b+1]*s)*(1-r)+(tone[b+N]*(1-s)+tone[b+N+1]*s)*r;
@@ -224,8 +230,9 @@ function land(m,dt,jet){
    return;
   }
   if(low){
-   const white=jet.white*(1-smooth(core-.3,core+.7,d));
-   if(white>foam[q])foam[q]=white;
+   const cover=1-smooth(core-.3,core+.7,d),f=foam[q];
+   // The stream sets the tone under it, so a pulse in the pour leaves a ripple.
+   if(cover>0&&(jet.white*cover>f||cover>.6))foam[q]=f+(jet.white-f)*cover;
    // A swinging spout folds crema under its leading edge, which separates
    // the leaves even where neighbouring swings touch.
    else if(lace&&d>core+.2&&along>-.1)foam[q]*=1-lace*(1-smooth(core+.9,core+1.9,d));
@@ -234,7 +241,7 @@ function land(m,dt,jet){
   // A high stream sinks. Held still it lifts coffee to the surface.
   const sink=jet.dwell*(1-cut)*(1-smooth(core-1,core+1,d));
   foam[q]*=1-sink;
-  tone[q]+=(1.05-tone[q])*sink*.6;
+  tone[q]+=(.2+.8*jet.white-tone[q])*sink*.6;
  });
 }
 // Shallow ripples, only used to light the surface.

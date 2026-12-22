@@ -4,27 +4,25 @@
 const CX=77,CY=98,capacity=150;
 // Guide steps, in pixels from the centre of the cup. Low steps lay foam and
 // finish by volume. High steps either hold still to sink, or sweep to cut.
-const cutLine=[[0,-33],[0,36]];
-const leaves=Array.from({length:81},(_,i)=>{
- const t=i/80;
- return [Math.sin(t*Math.PI*8)*(18-10*t),20-43*t];
+const cutLine=[[0,-32],[0,38]];
+const leaves=Array.from({length:561},(_,i)=>{
+ // Rock in place to fan out the base, then climb and narrow.
+ const t=i/560,up=Math.max(0,(t-.4)/.6);
+ return [Math.sin(t*Math.PI*26)*(15-10*up),6-34*up];
 });
+const cut={high:true,path:cutLine,time:.75,cue:'Swipe down to cut'};
 const designs=[
  {name:'Heart',info:'One pool, then cut',steps:[
-  {ml:42,spot:[0,-1,21],cue:'Hold to fill the ring'},
-  {high:true,path:cutLine,time:.75,cue:'Swipe down to cut'}]},
+  {ml:50,spot:[0,0,25],cue:'Hold to fill the ring'},cut]},
  {name:'Hollow heart',info:'Pool, open the middle, cut',steps:[
-  {ml:40,spot:[0,-1,21],cue:'Hold to fill the ring'},
-  {high:true,ml:7,spot:[0,-2,11],cue:'Hold to open the middle'},
-  {high:true,path:cutLine,time:.75,cue:'Swipe down to cut'}]},
+  {ml:46,spot:[0,0,24],cue:'Hold to fill the ring'},
+  {high:true,ml:7,spot:[0,-1,11],cue:'Hold to open the middle'},cut]},
  {name:'Tulip',info:'Three pools, then cut',steps:[
-  {ml:23,spot:[0,10,16],cue:'Hold to fill the ring'},
-  {ml:19,spot:[0,-4,14],cue:'Again a little higher'},
-  {ml:14,spot:[0,-18,12],cue:'One more on top'},
-  {high:true,path:cutLine,time:.75,cue:'Swipe down to cut'}]},
- {name:'Rosetta',info:'Wiggle upward, then cut',steps:[
-  {ml:34,path:leaves,time:4,cue:'Wiggle up along the line'},
-  {high:true,path:cutLine,time:.75,cue:'Swipe down to cut'}]},
+  {ml:28,spot:[0,10,18],cue:'Hold to fill the ring'},
+  {ml:23,spot:[0,-6,16],cue:'Again a little higher'},
+  {ml:17,spot:[0,-22,13],cue:'One more on top'},cut]},
+ {name:'Rosetta',info:'Rock side to side, climb, cut',steps:[
+  {ml:78,path:leaves,time:5.6,cue:'Rock side to side'},cut]},
  {name:'Free pour',info:'No guide',steps:[]}
 ];
 let design=0;
@@ -33,7 +31,7 @@ function startArt(fromSteam,practice=false){
  milk.silk=quality;
  s.pour={fromSteam,practice,quality,milk,history:[],volume:0,strokes:0,
   x:CX,y:CY,aim:false,held:null,keys:new Set(),shift:false,alt:false,
-  high:false,lift:0,tail:false,pouring:false,jet:{x:0,y:0},path:[],time:0,ml:0,pace:0,dwell:0,skin:false,rest:9,
+  high:false,lift:0,tail:false,pouring:false,jet:{x:0,y:0},path:[],time:0,ml:0,pace:0,swing:0,dwell:0,skin:false,rest:9,
   step:0,laid:0,sunk:0,cut:0,bubbles:bubbles(quality)};
  aimHeight(s.pour);
 }
@@ -91,7 +89,7 @@ function artPress(id,x,y){
  aimAt(a,x,y);
  a.jet.x=a.x-CX;a.jet.y=a.y-CY;
  a.skin=foamNear(a.milk,a.jet.x,a.jet.y);
- a.held={id};a.pouring=true;a.path=[];a.time=0;a.ml=0;a.pace=0;a.dwell=0;a.sunk=0;a.cut=0;
+ a.held={id};a.pouring=true;a.path=[];a.time=0;a.ml=0;a.pace=0;a.swing=0;a.dwell=0;a.sunk=0;a.cut=0;
  // An idle jug is already where it should be, so a new pour never drifts.
  a.lift=+jugHigh(a);
  a.strokes++;
@@ -128,15 +126,20 @@ function pourStep(a,dt){
  }
  // Only a deliberate pause lets a high stream sink and open a hole. The pace
  // is averaged, because no hand is ever perfectly still.
- a.pace+=(Math.hypot(jet.x-x0,jet.y-y0)/dt-a.pace)*(1-Math.exp(-dt/.06));
+ const speed=Math.hypot(jet.x-x0,jet.y-y0)/dt;
+ a.pace+=(speed-a.pace)*(1-Math.exp(-dt/.06));
+ a.swing+=(speed-a.swing)*(1-Math.exp(-dt/.25));
  a.dwell=limit(a.dwell+(lift>.5&&a.pace<26?dt:-5*dt),0,.65);
  const dwell=smooth(.3,.6,a.dwell);
  a.time+=dt;
  // The stream builds up as the jug tips. High streams are thin.
- const rate=13*Math.min(1,.35+a.time/.3)*(1-lift)+5*lift;
+ const rate=15*Math.min(1,.35+a.time/.3)*(1-lift)+5*lift;
  const ml=Math.min(capacity-a.volume,dt*rate),skin=a.skin&&lift<.5&&a.ml<2.2?1:0;
- stirMilk(a.milk,dt,{x0,y0,x1:jet.x,y1:jet.y,lift,skin,dwell,pace:a.pace,white:.67+.33*a.quality,
-  area:ml*((34*(.65+.35*a.quality)*(skin?1.8:1))*(1-lift)+52*lift)});
+ // Milk never leaves a jug perfectly evenly, which is what ripples a pool.
+ const pulse=1-.5*Math.max(0,Math.sin(a.time*13-1))**6;
+ stirMilk(a.milk,dt,{x0,y0,x1:jet.x,y1:jet.y,lift,skin,dwell,pace:a.pace,
+  swing:limit((a.swing-50)/90,0,1),white:(.67+.33*a.quality)*pulse,
+  area:ml*((40*(.65+.35*a.quality)*(skin?1.8:1))*(1-lift)+52*lift)});
  driftBubbles(a,dt);
  a.ml+=ml;a.rest=0;
  if(lift<.5)a.laid+=ml;
@@ -201,6 +204,7 @@ function artCue(a){
   if(!!step.high!==jugHigh(a)&&!a.pouring)return step.high?'Tap high to lift the jug':'Tap low to lower the jug';
   if(a.held&&stepProgress(a,step)>=1)return 'Now let go';
   if(a.held&&step.spot)return 'Keep holding';
+  if(a.held&&!step.high)return stepProgress(a,step)<.4?'Keep rocking':'Now climb to the top';
   return step.cue;
  }
  if(a.held)return jugHigh(a)?'High sinks and cuts':'Low lays white foam';
@@ -325,7 +329,7 @@ function artGuide(){
  ]);
 }
 // Overhead view in the same 160 x 184 crop used for the Silvia close-up.
-const crema='#ba713c',espresso='#673b26',cocoa='#432a20',milkWhite='#fff1cd';
+const cocoa='#432a20',milkWhite='#fff1cd';
 function artCup(x,y){
  // Dither the saucer and the cup wall in concentric rings.
  oval(x+3,y+5,69,68,paper,black,(i,j)=>.45+.004*(i+j));
@@ -377,49 +381,40 @@ function artJug(x,y,flow,level){
  line(u-13,v-22,u-5,v-25,milkWhite);
  for(let i=0;i<8;i++)dot(u-12+i*3,v+14+(i*3)%5,tan);
 }
-const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
-const surfaceInk={milk:rgb(milkWhite),tea:rgb('#ebdbb2'),brass:rgb('#d8a657'),pale:rgb('#da985d'),crema:rgb(crema),dark:rgb(espresso),deep:rgb(cocoa)};
-// A fine gold line where the crema meets the cup.
-const goldRing=new Uint8Array(ROW*ROW);
-for(let i=0;i<360;i++){
- const angle=i*Math.PI/180,r=44+Math.cos(3*angle)+Math.sin(angle*5);
- if(Math.cos(angle*4)>.16)goldRing[(Math.round(r*Math.sin(angle))+HALF)*ROW+Math.round(r*Math.cos(angle))+HALF]=1;
-}
+// From dark coffee through crema and tan to white foam. Dithering between close
+// neighbours lets the milk melt into the coffee instead of sitting on top.
+const blend=['#2f1d16','#4a2c1f','#6d4229','#94592f','#b87440','#cd9560','#dfba8a','#efdcb6',milkWhite]
+ .map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
+// How much a given share of foam lightens the coffee.
+const veil=Float32Array.from({length:257},(_,i)=>(i/256)**.85);
 function drawSurface(a){
- const {foam,tone,wave}=a.milk,fill=a.volume/capacity,ink=surfaceInk;
- // putImageData ignores the crop, so the 74 px offset is added here.
- const image=a.pixels||(a.pixels=c.getImageData(74+CX-48,CY-48,97,97)),out=image.data;
- for(let j=-48;j<=48;j++){
-  const end=Math.floor(Math.sqrt(48*48-j*j));
+ const {foam,tone,wave}=a.milk,fill=a.volume/capacity*.8;
+ // One texel of milk is half a pixel of cup. putImageData ignores the canvas
+ // transform, so the crop and the scale are added here.
+ const left=(74+CX-48)*RES,top=(CY-48)*RES,side=96*RES+1;
+ const image=a.pixels||(a.pixels=c.getImageData(left,top,side,side)),out=image.data;
+ for(let j=-96;j<=96;j++){
+  const end=Math.floor(Math.sqrt(96*96-j*j));
   for(let i=-end;i<=end;i++){
-   const t=threshold(i,j),k=(MID+j*RES)*N+MID+i*RES,r2=i*i+j*j;
-   const v=.5*foam[k]+.125*(foam[k-1]+foam[k+1]+foam[k-N]+foam[k+N]);
-   // Light from the upper left. Foam stands slightly proud of the coffee
-   // and passing ripples catch the light.
-   const edge=r2<2100?foam[k-2*N-2]-foam[k+2*N+2]:0;
-   const w=(j+HALF)*ROW+i+HALF,shine=limit((wave[w+1]-wave[w-1]+wave[w+ROW]-wave[w-ROW])*.55,-.3,.3);
-   let col;
-   if(v>.8)col=t<(v-.8)*5.1-.55*Math.max(0,edge)+Math.min(0,shine)*1.6?ink.milk:ink.tea;
-   else if(v>.55)col=t<(v-.55)*4?ink.tea:ink.brass;
-   else if(v>.09&&t<(v-.09)*2.15)col=ink.brass;
-   else{
-    const shade=tone[k]+fill*.42+shine-.4*(r2>2025)-.3*Math.max(0,edge);
-    if(v<.3&&goldRing[w])col=ink.brass;
-    else col=shade>1?t<shade-1?ink.pale:ink.crema:t<shade?ink.crema:shade<-.05?ink.deep:ink.dark;
-   }
-   const p=((j+48)*97+i+48)*4;
+   const k=(MID+j)*N+MID+i,r2=i*i+j*j;
+   const w=((j>>1)+HALF)*ROW+(i>>1)+HALF;
+   // Passing ripples catch the light, and foam casts a hint of shade.
+   const shine=limit((wave[w+1]-wave[w-1]+wave[w+ROW]-wave[w-ROW])*.8,-.6,.6);
+   const shade=r2<8100?.35*(foam[k-2*N-2]-foam[k+2*N+2]):0;
+   const base=1.17+1.5*tone[k]+fill-(r2>7744?(Math.sqrt(r2)-88)*.17:0);
+   const v=limit(base+(8-base)*veil[limit(foam[k]*256,0,256)|0]+shine-Math.max(0,shade),0,7.999);
+   const n=v|0,col=blend[threshold(i,j)<v-n?n+1:n],p=((j+96)*side+i+96)*4;
    out[p]=col[0];out[p+1]=col[1];out[p+2]=col[2];
   }
  }
- c.putImageData(image,74+CX-48,CY-48);
+ c.putImageData(image,left,top);
  for(const b of a.bubbles){
   if(b.x===undefined)continue;
-  const i=Math.round(b.x),j=Math.round(b.y),milky=foam[(MID+j*RES)*N+MID+i*RES]>.5;
+  const i=Math.round(b.x*2),j=Math.round(b.y*2),milky=foam[(MID+j)*N+MID+i]>.5,size=b.big?1:.5;
   // Crema bubbles vanish under the milk, milk bubbles show on top of it.
   if(milky!==!!b.milk)continue;
-  if(b.milk){dot(CX+i,CY+j,tan);if(b.big){dot(CX+i+1,CY+j,brass);dot(CX+i,CY+j+1,brass)}}
-  else if(b.big){disc(CX+i,CY+j,1,cocoa);dot(CX+i,CY+j-1,brass)}
-  else dot(CX+i,CY+j,b.pale?brass:cocoa);
+  rect(CX+i/2,CY+j/2,size,size,b.milk?tan:b.pale?brass:cocoa);
+  if(b.big)rect(CX+i/2,CY+j/2,.5,.5,b.milk?milkWhite:brass);
  }
 }
 function trayFoam(x,y){
@@ -483,12 +478,17 @@ function drawGuide(a){
  if(step.high){
   const line=[];
   for(let i=0;i<=12;i++)line.push(at(i/12));
-  for(const d of [2,4])line.push([-d,36-d],[d,36-d]);
+  for(const d of [2,4])line.push([-d,38-d],[d,38-d]);
   guideDots(line,color);
  }else if(!a.pouring){
-  // One thin line for the wiggle. It clears as soon as the milk is flowing.
-  for(let i=0;i<=400;i++){const [x,y]=at(i/400);dot(CX+x,CY+y+1,black)}
-  for(let i=0;i<=400;i++){const [x,y]=at(i/400);dot(CX+x,CY+y,color)}
+  // Rock along the arrow, then follow the sides as they close in.
+  const line=[];
+  for(let x=-16;x<=16;x+=4)line.push([x,6]);
+  for(const side of [-1,1]){
+   line.push([side*14,4],[side*14,8]);
+   for(let i=1;i<=6;i++)line.push([side*(15-10*i/6),6-34*i/6]);
+  }
+  guideDots(line,color);
  }
  // The pace dot shows the movement, and keeps time once the pour starts.
  const t=a.pouring?a.time/step.time:paused?0:clock/1000/step.time%1.3;
@@ -512,14 +512,14 @@ function drawStream(a,x,y,u,v,lift){
  }
 }
 function artScene(a){
- if(a.base&&a.paper===paper)c.putImageData(a.base,74,0);
+ if(a.base&&a.paper===paper)c.putImageData(a.base,74*RES,0);
  else{
   field(0,21,160,149,paper,tan,(i,j)=>{
    const grain=.095+.08*Math.sin(j*1.2+Math.sin(i*.045))+.09*Math.cos(j*.32+i*.025);
    return grain*Math.min(1,j*.06,(149-j)*.06);
   });
   artCup(CX,CY);
-  a.base=c.getImageData(74,0,160,184);a.paper=paper;a.pixels=null;
+  a.base=c.getImageData(74*RES,0,160*RES,184*RES);a.paper=paper;a.pixels=null;
  }
  drawSurface(a);drawGuide(a);
  const lift=smooth(0,1,a.lift);

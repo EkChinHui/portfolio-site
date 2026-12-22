@@ -292,7 +292,14 @@ function vapor(x,y,h,count,col){
   if(threshold(x+dx+i*5,j)<.92-j/h)dot(x+dx+i*5-3,y-j,col);
  }
 }
+// The latte close-up doubles the canvas so the milk can use finer pixels than
+// the cup around it. Everything else keeps its usual grid.
+function canvasScale(n){
+ if(counter.width!==W*n){counter.width=W*n;counter.height=H*n}
+ c.setTransform(n,0,0,n,0,0);
+}
 function draw(readout){
+ canvasScale(s.pour?2:1);
  rect(0,0,W,H,paper);
  const t=clock/1700;
  if(s.pour){drawArt(s.pour);drawBand(t);return}
