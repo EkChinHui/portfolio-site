@@ -196,7 +196,7 @@ const black5=['#161514','#262422','#504945','#a08f7d','#fff1cd'].map(rgb),white5
 const clear5=['#2a2927','#47443f','#767068','#b9b0a2','#fff6e0'].map(rgb),blue5=['#123044','#1d5673','#3486a8','#8cc6d6','#fff1cd'].map(rgb);
 const vinyls={
  black:{shades:black5},white:{shades:white5,pale:true},clear:{shades:clear5},
- green:{shades:['#10241a','#1d4a32','#3b7f55','#93cc9c','#fff1cd'].map(rgb)},
+ sky:{shades:['#3f6f8c','#74a6c0','#a3cbdc','#cfe6ec','#fffaf0'].map(rgb),pale:true},
  violet:{shades:['#1d1330','#38215a','#5f3f8f','#a98bcb','#fff1cd'].map(rgb)},
  pink:{shades:['#8a4458','#bf6c82','#e096a6','#f3bfc6','#fff4e6'].map(rgb),pale:true},
  // Black and white, stirred together
