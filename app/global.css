@@ -520,7 +520,7 @@ table {
 /* Back-to-top button: slides up and fades in, then lifts on hover */
 .scroll-top-btn {
   position: fixed;
-  bottom: 1.5rem;
+  bottom: max(1.5rem, var(--footer-showing, 0px) + 0.6rem);
   right: 1.5rem;
   z-index: 50;
   padding: 0.75rem;

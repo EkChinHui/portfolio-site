@@ -1,16 +1,21 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { prefersReducedMotion } from './dither/core'
 
 // Back-to-top button on every page. It appears once the first screen has scrolled away,
 // so it never sits on top of the home page's opening controls.
 export function ScrollToTop() {
   const [isVisible, setIsVisible] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const update = () => {
       setIsVisible(window.scrollY > Math.max(400, window.innerHeight * 0.9))
+      // How far the footer has come up the screen, so the button can stay above it
+      const footer = document.querySelector('.site-shell footer')
+      const showing = footer ? window.innerHeight - footer.getBoundingClientRect().top : 0
+      buttonRef.current?.style.setProperty('--footer-showing', `${Math.max(0, showing)}px`)
     }
     update()
     window.addEventListener('scroll', update, { passive: true })
@@ -29,6 +34,7 @@ export function ScrollToTop() {
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={scrollToTop}
       className="scroll-top-btn"
