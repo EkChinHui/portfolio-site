@@ -1,3 +1,5 @@
+import { CoffeeCup, Secret, coffeeCorner } from './secret'
+
 function ArrowIcon() {
   return (
     <svg
@@ -35,7 +37,10 @@ export default function Footer() {
           </li>
         ))}
       </ul>
-      <p>© {new Date().getFullYear()} Ek Chin Hui</p>
+      <p>
+        <Secret href={coffeeCorner} label="Fancy a coffee?"><CoffeeCup /></Secret>
+        © {new Date().getFullYear()} Ek Chin Hui
+      </p>
     </footer>
   )
 }

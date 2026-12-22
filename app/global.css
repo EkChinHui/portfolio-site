@@ -906,7 +906,8 @@ table {
   gap: 1rem 2rem;
 }
 .site-shell footer h2 { font-size: 1.25rem; font-weight: 650; }
-.site-shell footer p { margin-left: auto; color: var(--gruvbox-grey1); font-size: 0.9rem; }
+.site-shell footer p { margin-left: auto; color: var(--gruvbox-grey1); font-size: 0.9rem; display: flex; align-items: center; gap: 0.6rem; }
+.site-shell footer .secret { padding-inline: 0.4rem; margin-inline: -0.4rem; }
 .site-shell footer ul { display: flex; flex-wrap: wrap; gap: 1.25rem; }
 .site-shell footer a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; }
 @media (max-width: 700px) {
