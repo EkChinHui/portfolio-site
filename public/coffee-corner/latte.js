@@ -2,37 +2,66 @@
 // guides and the picture. A guide only suggests where to pour. It never
 // touches the milk, so every cup is still poured by the player.
 const CX=77,CY=98,capacity=150;
-// Guide steps, in pixels from the centre of the cup. Low steps lay foam and
-// finish by volume. High steps either hold still to sink, or sweep to cut.
-const cutLine=[[0,-32],[0,38]];
-const leaves=Array.from({length:561},(_,i)=>{
- // Rock in place to fan out the base, then climb and narrow.
- const t=i/560,up=Math.max(0,(t-.4)/.6);
- return [Math.sin(t*Math.PI*26)*(15-10*up),6-34*up];
-});
-const cut={high:true,path:cutLine,time:.75,cue:'Swipe down to cut'};
+// Guide steps, in pixels from the centre of the cup. Pools and rocking finish by
+// volume, lines and cuts by distance. High steps hold still to sink or sweep to cut.
+const pool=(x,y,r,cue='Hold to fill the ring')=>({ml:Math.round(r*r*Math.PI/40),spot:[x,y,r],cue});
+const cut=(path,cue='Swipe down to cut',time=.75)=>({high:true,path,time,cue});
+// Rock in place to fan out the wings, then climb from a to b and narrow.
+function rock(a,b,wide,narrow,base,time,beat,cue='Rock side to side',tilt=0){
+ const at=(t,side)=>{
+  const up=Math.max(0,(t-base)/(1-base)),w=side*(wide+(narrow-wide)*up);
+  return [a[0]+(b[0]-a[0])*up+w*Math.cos(tilt),a[1]+(b[1]-a[1])*up+w*Math.sin(tilt)];
+ };
+ const path=Array.from({length:time*100+1|0},(_,i)=>at(i/time/100,Math.sin(i/100*beat*2*Math.PI)));
+ return {ml:Math.round(time*14),path,at,base,time,cue};
+}
+// A smooth line through a few points.
+function curve(points){
+ const p=i=>points[limit(i,0,points.length-1)],list=[];
+ for(let n=0;n<=(points.length-1)*10;n++){
+  const i=Math.min(points.length-2,n/10|0),f=n/10-i;
+  list.push([0,1].map(k=>{
+   const [a,b,c,d]=[p(i-1)[k],p(i)[k],p(i+1)[k],p(i+2)[k]];
+   return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));
+  }));
+ }
+ return list;
+}
+const middle=[[0,-31],[0,38]];
 const designs=[
- {name:'Heart',info:'One pool, then cut',steps:[
-  {ml:50,spot:[0,0,25],cue:'Hold to fill the ring'},cut]},
+ {name:'Heart',info:'One pool, then cut',steps:[pool(0,0,25),cut(middle)]},
  {name:'Hollow heart',info:'Pool, open the middle, cut',steps:[
-  {ml:46,spot:[0,0,24],cue:'Hold to fill the ring'},
-  {high:true,ml:7,spot:[0,-1,11],cue:'Hold to open the middle'},cut]},
+  pool(0,0,24),{high:true,ml:7,spot:[0,-1,11],cue:'Hold to open the middle'},cut(middle)]},
  {name:'Tulip',info:'Three pools, then cut',steps:[
-  {ml:28,spot:[0,10,18],cue:'Hold to fill the ring'},
-  {ml:23,spot:[0,-6,16],cue:'Again a little higher'},
-  {ml:17,spot:[0,-22,13],cue:'One more on top'},cut]},
- {name:'Rosetta',info:'Rock side to side, climb, cut',steps:[
-  {ml:78,path:leaves,time:5.6,cue:'Rock side to side'},cut]},
+  pool(0,10,18),pool(0,-6,16,'Again a little higher'),pool(0,-22,13,'One more on top'),cut(middle)]},
+ {name:'Rosetta',info:'Quick rocking, climb, cut',steps:[
+  rock([0,6],[0,-28],15,5,.4,5.6,2.4),cut(middle)]},
+ {name:'Slosetta',info:'Slow, wide rocking and a heart',steps:[
+  rock([0,14],[0,-8],19,11,.4,4.6,1.4,'Rock slowly and wide'),pool(0,-19,14,'Hold for the heart'),cut(middle)]},
+ {name:'Winged tulip',info:'Rocked wings, two pools, cut',steps:[
+  rock([0,10],[0,-4],16,9,.6,3.6,2.4),pool(0,-12,13,'Hold for the tulip'),pool(0,-23,12,'One more on top'),cut(middle)]},
+ {name:'Swan',info:'Wings, feathers, neck, head',steps:[
+  rock([-2,10],[-2,4],16,12,.6,2.6,2.5),
+  pool(-2,4,13,'Hold to press in a pool'),
+  rock([5,-8],[9,-30],9,6,.1,2.3,2.1,'Rock up to the right',-.45),
+  cut([[2,-43],[-8,-4]],'Swipe down the left edge',.6),
+  // Rests at both ends: a pool for the chest and a smaller one for the head.
+  {line:true,path:curve([[-10,-4],[-11,-14],[-12,-24],[-15,-32],[-20,-33]]),time:1.6,rest:[.35,.6],cue:'Hold then draw the neck'},
+  // The head is small, so this line follows wherever it ended up.
+  {...cut([[-16,-41],[-25,-12]],'Flick down for the beak',.4),follow:true}]},
  {name:'Free pour',info:'No guide',steps:[]}
 ];
+for(const {steps} of designs)for(const step of steps)if(step.path){
+ step.length=step.path.reduce((sum,[x,y],i,all)=>i?sum+Math.hypot(x-all[i-1][0],y-all[i-1][1]):0,0);
+}
 let design=0;
 function startArt(fromSteam,practice=false){
  const quality=(practice||greatMilk())?1:inTexture()?.75:.48,milk=createMilk();
  milk.silk=quality;
  s.pour={fromSteam,practice,quality,milk,history:[],volume:0,strokes:0,
   x:CX,y:CY,aim:false,held:null,keys:new Set(),shift:false,alt:false,
-  high:false,lift:0,tail:false,pouring:false,jet:{x:0,y:0},path:[],time:0,ml:0,pace:0,swing:0,dwell:0,skin:false,rest:9,
-  step:0,laid:0,sunk:0,cut:0,bubbles:bubbles(quality)};
+  high:false,lift:0,tail:false,pouring:false,jet:{x:0,y:0},path:[],time:0,ml:0,pace:0,swing:0,vx:0,vy:0,glide:0,dwell:0,skin:false,rest:9,
+  step:0,offset:[0,0],laid:0,sunk:0,cut:0,ran:0,pause:0,bubbles:bubbles(quality)};
  aimHeight(s.pour);
 }
 const guideStep=a=>designs[design].steps[a.step];
@@ -62,7 +91,7 @@ function undoPour(){
  const old=a.history.pop();
  stillMilk(a.milk);
  a.milk.foam=old.foam;a.milk.tone=old.tone;
- for(const key of ['volume','step','laid','high','bubbles'])a[key]=old[key];
+ for(const key of ['volume','step','offset','laid','high','bubbles'])a[key]=old[key];
  a.strokes--;a.aim=false;a.rest=9;
  ping(380,.1);
 }
@@ -85,11 +114,12 @@ function artPress(id,x,y){
  for(let i=0;a.pouring&&i<40;i++)pourStep(a,.03);
  if(a.history.length===24)a.history.shift();
  a.history.push({foam:a.milk.foam.slice(),tone:a.milk.tone.slice(),bubbles:a.bubbles.map(b=>({...b})),
-  volume:a.volume,step:a.step,laid:a.laid,high:a.high});
+  volume:a.volume,step:a.step,offset:a.offset,laid:a.laid,high:a.high});
  aimAt(a,x,y);
  a.jet.x=a.x-CX;a.jet.y=a.y-CY;
- a.skin=foamNear(a.milk,a.jet.x,a.jet.y);
- a.held={id};a.pouring=true;a.path=[];a.time=0;a.ml=0;a.pace=0;a.swing=0;a.dwell=0;a.sunk=0;a.cut=0;
+ // A new pool keeps a seam of crema around it. A line joins what is there.
+ a.skin=!guideStep(a)?.line&&foamNear(a.milk,a.jet.x,a.jet.y);
+ a.held={id};a.pouring=true;a.path=[];a.time=0;a.ml=0;a.pace=0;a.swing=0;a.vx=0;a.vy=0;a.glide=0;a.dwell=0;a.sunk=0;a.cut=0;a.ran=0;a.pause=0;
  // An idle jug is already where it should be, so a new pour never drifts.
  a.lift=+jugHigh(a);
  a.strokes++;
@@ -117,7 +147,7 @@ function pourStep(a,dt){
  let left=0,x=x0,y=y0;
  for(const [u,v] of path){left+=Math.hypot(u-x,v-y);x=u;y=v}
  // Ease along the line, so pauses between pointer samples never stall the stream.
- let reach=Math.min(dt*(600-370*lift),left*(1-Math.exp(-dt/(.02+.035*lift)))+dt*15);
+ let reach=Math.min(dt*(600-370*lift),left*(1-Math.exp(-dt/(.02+.035*Math.max(lift,a.glide))))+dt*15);
  while(path.length&&reach>0){
   const [u,v]=path[0],d=Math.hypot(u-jet.x,v-jet.y);
   if(d<=reach){jet.x=u;jet.y=v;path.shift()}
@@ -128,31 +158,47 @@ function pourStep(a,dt){
  // is averaged, because no hand is ever perfectly still.
  const speed=Math.hypot(jet.x-x0,jet.y-y0)/dt;
  a.pace+=(speed-a.pace)*(1-Math.exp(-dt/.06));
- a.swing+=(speed-a.swing)*(1-Math.exp(-dt/.25));
+ // Rocking keeps coming back, so its average speed is high but its average
+ // direction cancels out. A glide keeps both.
+ const ease=1-Math.exp(-dt/.25);
+ a.swing+=(speed-a.swing)*ease;
+ a.vx+=((jet.x-x0)/dt-a.vx)*ease;a.vy+=((jet.y-y0)/dt-a.vy)*ease;
+ const drift=Math.hypot(a.vx,a.vy);
+ a.glide=smooth(.6,.92,drift/(a.swing+1))*smooth(10,28,drift);
  a.dwell=limit(a.dwell+(lift>.5&&a.pace<26?dt:-5*dt),0,.65);
  const dwell=smooth(.3,.6,a.dwell);
  a.time+=dt;
- // The stream builds up as the jug tips. High streams are thin.
- const rate=15*Math.min(1,.35+a.time/.3)*(1-lift)+5*lift;
- const ml=Math.min(capacity-a.volume,dt*rate),skin=a.skin&&lift<.5&&a.ml<2.2?1:0;
+ // The stream builds up as the jug tips. Drawing a line takes a gentler tip,
+ // eased by the pace, and pays milk out by distance so the line stays even.
+ // High streams are thin.
+ const tip=1-a.glide*(1-limit(drift*.0055,.14,.42)*limit(speed/(drift+1),.1,2.5));
+ const rate=15*Math.min(1,.35+a.time/.3)*tip*(1-lift)+5*lift;
+ const ml=Math.min(capacity-a.volume,dt*rate),skin=a.skin&&lift<.5&&a.ml<2.2&&a.ran<2.5&&a.pace<24?1:0;
  // Milk never leaves a jug perfectly evenly, which is what ripples a pool.
- const pulse=1-.5*Math.max(0,Math.sin(a.time*13-1))**6;
+ const pulse=1-.5*(1-a.glide)*Math.max(0,Math.sin(a.time*13-1))**6;
  stirMilk(a.milk,dt,{x0,y0,x1:jet.x,y1:jet.y,lift,skin,dwell,pace:a.pace,
-  swing:limit((a.swing-50)/90,0,1),white:(.67+.33*a.quality)*pulse,
+  swing:limit((a.swing-50)/90,0,1)*(1-a.glide),white:(.67+.33*a.quality)*pulse,
   area:ml*((40*(.65+.35*a.quality)*(skin?1.8:1))*(1-lift)+52*lift)});
  driftBubbles(a,dt);
  a.ml+=ml;a.rest=0;
- if(lift<.5)a.laid+=ml;
- else{a.sunk+=ml*dwell;a.cut+=Math.hypot(jet.x-x0,jet.y-y0)}
+ a.pause=a.pace<25?a.pause+dt:0;
+ if(lift<.5){a.laid+=ml;a.ran+=speed*dt}
+ else{a.sunk+=ml*dwell;a.cut+=speed*dt}
  a.volume=Math.min(capacity,a.volume+ml);
  if(a.volume>=capacity-.001){a.volume=capacity;if(a.held)artRelease(a.held.id);a.path=[];ping(610,.15)}
  // Even a tap pours for a moment.
  if(!a.held&&!a.path.length&&a.time>=.12){a.pouring=false;a.aim=false;advance(a)}
 }
-const stepProgress=(a,step)=>step.high?step.path?a.cut/38:a.sunk/step.ml:a.laid/step.ml;
+const stepProgress=(a,step)=>step.line?jugHigh(a)?0:a.ran/(step.length*.9)
+ :!step.high?a.laid/step.ml:step.path?a.cut/(step.length*.55):a.sunk/step.ml;
 function advance(a){
  for(let step;(step=guideStep(a))&&stepProgress(a,step)>=.6;){
-  if(!step.high)a.laid=0;else if(step.path)a.cut=0;else a.sunk=0;
+  // Use up what this step needed, so the next one starts from nothing.
+  if(step.line){
+   const [x,y]=step.path.at(-1);
+   a.offset=[limit(a.jet.x-x,-9,9),limit(a.jet.y-y,-9,9)];
+  }
+  if(!step.high)a.laid=a.ran=0;else if(step.path)a.cut=0;else a.sunk=0;
   a.step++;aimHeight(a);
   if(!guideStep(a))ping(630,.29,'sine',.04,1120);
  }
@@ -202,9 +248,12 @@ function artCue(a){
  const step=guideStep(a);
  if(step){
   if(!!step.high!==jugHigh(a)&&!a.pouring)return step.high?'Tap high to lift the jug':'Tap low to lower the jug';
-  if(a.held&&stepProgress(a,step)>=1)return 'Now let go';
-  if(a.held&&step.spot)return 'Keep holding';
-  if(a.held&&!step.high)return stepProgress(a,step)<.4?'Keep rocking':'Now climb to the top';
+  if(!a.held)return step.cue;
+  const done=stepProgress(a,step);
+  if(step.line)return done<.85?step.cue:a.pause<.45?'Pause for the head':'Now let go';
+  if(done>=1)return 'Now let go';
+  if(step.spot)return 'Keep holding';
+  if(step.base)return done<step.base?'Keep rocking':'Keep rocking and climb';
   return step.cue;
  }
  if(a.held)return jugHigh(a)?'High sinks and cuts':'Low lays white foam';
@@ -320,7 +369,7 @@ function designMenu(){
 }
 function artGuide(){
  const a=s.pour;
- menu('Free pour','Hold in the cup to pour, drag to move and let go to stop. Low lays white foam. High sinks: swipe to cut through a shape, or hold still to open a brown hole. With a mouse, the right button or Shift pours high. With a keyboard, use the arrows and Space, H for height and Z to undo.',[
+ menu('Free pour','Hold in the cup to pour, drag to move and let go to stop. Low lays white foam: rock it for leaves, or glide for a thin line. High sinks: swipe to cut through a shape, or hold still to open a brown hole. With a mouse, the right button or Shift pours high. With a keyboard, use the arrows and Space, H for height and Z to undo.',[
   ['Resume','Keep pouring',focusPad],
   ['Design',designs[design].name,()=>setTimeout(designMenu)],
   ['Fresh cup','Start again',()=>{startArt(a.fromSteam,a.practice);focusPad()}],
@@ -473,26 +522,28 @@ function drawGuide(a){
  }
  const at=t=>{
   const f=limit(t,0,1)*(step.path.length-1),i=Math.min(step.path.length-2,f|0);
-  return [0,1].map(k=>step.path[i][k]+(step.path[i+1][k]-step.path[i][k])*(f-i));
+  return [0,1].map(k=>step.path[i][k]+(step.path[i+1][k]-step.path[i][k])*(f-i)+(step.follow?a.offset[k]:0));
  };
- if(step.high){
-  const line=[];
-  for(let i=0;i<=12;i++)line.push(at(i/12));
-  for(const d of [2,4])line.push([-d,38-d],[d,38-d]);
-  guideDots(line,color);
- }else if(!a.pouring){
+ const line=[];
+ if(step.base){
   // Rock along the arrow, then follow the sides as they close in.
-  const line=[];
-  for(let x=-16;x<=16;x+=4)line.push([x,6]);
-  for(const side of [-1,1]){
-   line.push([side*14,4],[side*14,8]);
-   for(let i=1;i<=6;i++)line.push([side*(15-10*i/6),6-34*i/6]);
+  if(!a.pouring){
+   for(let i=-4;i<=4;i++)line.push(step.at(0,i/4));
+   for(const side of [-1,1]){
+    const [x,y]=step.at(0,side*.88);line.push([x,y-2],[x,y+2]);
+    for(let i=1;i<=6;i++)line.push(step.at(step.base+(1-step.base)*i/6,side));
+   }
   }
-  guideDots(line,color);
+ }else{
+  const n=Math.max(3,Math.round(step.length/6)),[x,y]=at(1),[u,v]=at(.94),way=Math.atan2(y-v,x-u);
+  for(let i=0;i<=n;i++)line.push(at(i/n));
+  for(const side of [-1,1])for(const d of [3,6])line.push([x-d*Math.cos(way+side*.8),y-d*Math.sin(way+side*.8)]);
  }
+ guideDots(line,color);
  // The pace dot shows the movement, and keeps time once the pour starts.
  const t=a.pouring?a.time/step.time:paused?0:clock/1000/step.time%1.3;
- if(t<=1)guideDots([at(t)],orange,3);
+ const [lead,trail]=step.rest||[0,0];
+ if(t<=1)guideDots([at((t*step.time-lead)/(step.time-lead-trail))],orange,3);
 }
 function drawStream(a,x,y,u,v,lift){
  // The stream leaves the lip wide and narrows as it falls.
