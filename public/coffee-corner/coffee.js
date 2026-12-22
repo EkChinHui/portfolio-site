@@ -1,5 +1,5 @@
 const $=sel=>document.querySelector(sel);
-const dialog=$('dialog'),scene=$('#scene');
+const dialog=$('dialog');
 const profiles=[
  {name:'Classic',target:40,desc:'5 s gentle start, then 9 bar',p:[[0,0],[1,2],[5,2],[8,9],[40,9]]},
  {name:'Lever',target:36,desc:'Peak at 9 bar, taper to 5',p:[[0,0],[1,2],[7,2],[9,9],[28,5],[40,5]]},
@@ -239,7 +239,8 @@ function act(id,arg){
    break;
   case 'screen':
    if(pumping())return tell('Finish the shot before changing profiles.');
-   profileMenu();break;
+   s.profile=arg??(s.profile+1)%profiles.length;s.samples=[];s.time=0;ping(820,.14);
+   tell(profile().name+', '+profile().target+' g. '+profile().desc+'.');break;
   case 'collar':
    s.grind=arg===undefined?(s.grind+1)%3:arg;
    tell(grindLabel()+' grind. '+(s.puck==='empty'?'This sets the flow for the next dose.':'Applies to the next dose.'));break;
@@ -339,7 +340,7 @@ const controls=[
  ['brew',95,69,23,15,'Brew'],
  ['hot',95,84,23,15,'Hot water'],
  ['steam',95,99,23,15,'Steam mode'],
- ['screen',174,19,71,34,'Shot profiles'],
+ ['screen',174,19,71,34,'Change shot profile'],
  ['dial',185,96,28,28,'Steam dial','dial'],
  ['wand',187,122,17,22,'Swivel wand'],
  ['chicken',213,75,20,23,'Chicken'],
@@ -368,17 +369,17 @@ function placeControls(){
 }
 const tip=$('#tip');
 function labelFor(a){
- const labels={dial:'Valve · '+s.valve+'%',collar:'Grind · '+grindLabel(),jug:milkGame()?'Drag up or down':'Milk · '+Math.round(s.milkTemp)+' °C',filter:s.place==='head'?'Unlock handle':s.puck==='spent'?'Knock out puck':'Portafilter',cup:!pumping()&&(s.yield||s.latte)&&s.cup?'Drink':'Move cup',tray:'Tray · '+Math.round(s.tray)+' ml'};
+ const labels={screen:'Profile · '+profile().name,dial:'Valve · '+s.valve+'%',collar:'Grind · '+grindLabel(),jug:milkGame()?'Drag up or down':'Milk · '+Math.round(s.milkTemp)+' °C',filter:s.place==='head'?'Unlock handle':s.puck==='spent'?'Knock out puck':'Portafilter',cup:!pumping()&&(s.yield||s.latte)&&s.cup?'Drink':'Move cup',tray:'Tray · '+Math.round(s.tray)+' ml'};
  return labels[a.id]||a.name;
 }
 function showTip(a){
  if(milkGame())return;
  tip.textContent=labelFor(a);tip.hidden=false;
- const x=a.x*scene.clientWidth/W,half=tip.offsetWidth/2;
- tip.style.left=Math.max(half,Math.min(x,scene.clientWidth-half))+'px';tip.style.top=(a.y-a.h/2)/H*100+'%';
+ const room=$('#objects').clientWidth,x=a.x*room/W,half=tip.offsetWidth/2;
+ tip.style.left=Math.max(half,Math.min(x,room-half))+'px';tip.style.top=(a.y-a.h/2)/H*100+'%';
 }
 function coords(e){
- const r=scene.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}
+ const r=$('#objects').getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}
 }
 function fire(id,arg){
  if(!id)return;
@@ -455,9 +456,6 @@ function menu(title,desc,list){
  }
  tip.hidden=true;dialog.setAttribute('aria-labelledby','title');dialog.showModal();hum()
 }
-function profileMenu(){
- menu('Gaggiuino','Choose a simulated 20 g shot profile. The chart shows the target pressure.',profiles.map((p,i)=>[p.name+' · '+p.target+' g',p.desc,()=>{s.profile=i;s.samples=[];s.time=0;ping(820,.14)},s.profile===i]))
-}
 $('#guide').onclick=()=>{
  if(s.pour)return artGuide();
  if(milkGame()){
@@ -470,16 +468,13 @@ $('#guide').onclick=()=>{
   commands.push(['Exit steam','Return to espresso',()=>fire('finish')]);
   return menu('Steaming milk','Tap the dial to start. When foam reaches green, drag the jug up or tap it. Close the dial at 55–65 °C. Both markers should finish in green.',commands);
  }
- const list=[['Brew','Top rocker · start / stop','brew'],['Hot water','Middle rocker + dial','hot'],['Steam milk','Practice with a jug','practice'],['Latte art','Ready to pour','practiceArt'],['Steam','Bottom rocker + dial','steam'],['Valve','Tap or slide up to open','dial'],['Steam wand','Swivel','wand'],['Milk jug','Move under wand','jug'],['Pour milk','Drag jug to espresso','pour'],['Cup','Move aside or sip','cup'],['Grind size',grindLabel()+' · tap to cycle','collar'],['Grind 20 g','Round grinder switch','grind'],['Bellows','Press the orange lid','bell'],['Tamp','Tap or drag to basket','tamper'],['Portafilter','Lock, unlock or empty','filter'],['Pressure profile','Raised touchscreen','screen'],['Power','Lightning switch','power'],['Drip tray','Tap to drain','tray']];
+ const list=[['Brew','Top rocker · start / stop','brew'],['Hot water','Middle rocker + dial','hot'],['Steam milk','Practice with a jug','practice'],['Latte art','Ready to pour','practiceArt'],['Steam','Bottom rocker + dial','steam'],['Valve','Tap or slide up to open','dial'],['Steam wand','Swivel','wand'],['Milk jug','Move under wand','jug'],['Pour milk','Drag jug to espresso','pour'],['Cup','Move aside or sip','cup'],['Grind size',grindLabel()+' · tap to cycle','collar'],['Grind 20 g','Round grinder switch','grind'],['Bellows','Press the orange lid','bell'],['Tamp','Tap or drag to basket','tamper'],['Portafilter','Lock, unlock or empty','filter'],['Pressure profile',profile().name+' · tap to cycle','screen'],['Power','Lightning switch','power'],['Drip tray','Tap to drain','tray']];
  menu('Controls','Tap the objects or use this list. Drag the handle to the group, then pull a shot. To steam milk, lift the jug to roll and lower it to add air. Close the dial in the green zone.',list.map(([n,d,id])=>[n,d,()=>fire(id)]));
 };
 $('#close').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
 dialog.onclose=()=>{last=performance.now();hum()};
-$('#next').onclick=()=>fire(suggest()[0]);
-$('#pick').onclick=()=>fire('screen');
 $('#reset').onclick=()=>{s=fresh();until=0;drag=null;tip.hidden=true;placeControls();paint();hum();ping()};
-$('#speed').onclick=()=>{speed=speed===3?1:3;$('#speed').textContent=speed+'× speed'};
 $('#hints').onclick=()=>{
  hints=!hints;$('#hints').setAttribute('aria-pressed',hints);$('#hints span').textContent=hints?'Hints on':'Hints off';paint()
 };
@@ -502,7 +497,6 @@ function motionIcon(){
 }
 $('#motion').onclick=()=>{paused=!paused;motionIcon()};
 function txt(sel,value){const el=$(sel);if(el.textContent!==value)el.textContent=value}
-let lastProfile=-1;
 function gauge(id,value,text){
  const m=$(id);
  const reading=Math.round(value*10)/10;
@@ -514,10 +508,10 @@ function gauge(id,value,text){
 const station=$('.station');
 const steamControls=['steam','dial','jug','chicken'];
 function steamView(){
- const active=milkGame(),closeup=active||!!s.pour;
+ const active=milkGame(),close=closeup();
  const wasClose=station.classList.contains('steaming');
- if(wasClose!==closeup||$('#steamDisplay').hidden===active){
-  station.classList.toggle('steaming',closeup);
+ if(wasClose!==close||$('#steamDisplay').hidden===active){
+  station.classList.toggle('steaming',close);
   $('#steamDisplay').hidden=!active;
   $('#practice').setAttribute('aria-pressed',String(active));
   $('#tip').hidden=true;
@@ -527,13 +521,13 @@ function steamView(){
    if(a.id==='jug'||a.id==='dial')a.el.setAttribute('aria-describedby',active?'cue':'');
   }
   placeControls();
-  if(closeup&&!wasClose)requestAnimationFrame(()=>{
+  if(close&&!wasClose)requestAnimationFrame(()=>{
    if(!s.pour&&!milkGame())return;
    const frame=$('#frame'),r=frame.getBoundingClientRect();
    if(r.top<0||r.bottom>innerHeight)frame.scrollIntoView({block:'center',behavior:paused?'instant':'smooth'});
   });
  }
- $('#quickArt').hidden=closeup;
+ $('#quickArt').hidden=close;
  artUI();
  if(s.pour)return;
  txt('#refill','Fresh milk');
@@ -571,21 +565,15 @@ $('#refill').onclick=()=>{
  undoPour();paint();$('#artPad').focus({preventScroll:true});
 };
 function paint(){
- const readout=steamView();draw(readout);
- if(lastProfile!==s.profile){
-  lastProfile=s.profile;
-  $('#target').setAttribute('d',profile().p.map(([t,p],i)=>(i?'L':'M')+t*7.5+' '+(95-p*8)).join(' '));
-  txt('#profile',profile().name+' · 20 g in · '+profile().target+' g out');
- }
- $('#actual').setAttribute('d',s.samples.map((p,i)=>(i?'L':'M')+(i*1.875)+' '+(95-p*8).toFixed(1)).join(' '));
- txt('#temp',Math.round(s.temp).toString());txt('#bar',s.bar.toFixed(1));txt('#time',s.time.toFixed(1));txt('#weight',s.yield.toFixed(1));
- const [id,label,message]=suggest();
+ const readout=steamView(),[id,label,message]=suggest();
+ const text=performance.now()<until?notice:message;
+ placeMonitor();readMonitor(label,id);
+ draw(readout,text,label);
  for(const ctl of controls){
   const active={power:s.on,brew:pumping(),steam:s.steam,hot:s.hot,dial:s.valve>0,jug:milkGame()?s.deep:s.jug,wand:s.wand,cup:s.cup,filter:s.place==='head'}[ctl.id];
   if(active!==undefined&&ctl.el.getAttribute('aria-pressed')!==String(active))ctl.el.setAttribute('aria-pressed',active);
  }
- if(!milkGame())txt('#message',performance.now()<until?notice:message);
- txt('#next span',label);$('#next').disabled=!id;
+ if(!milkGame())txt('#message',text);
 }
 let last=performance.now();
 function tick(now){
@@ -597,6 +585,6 @@ function tick(now){
  requestAnimationFrame(tick)
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();hum()});
-bindArt();inks();motionIcon();placeControls();paint();
+bindArt();bindMonitor();inks();motionIcon();placeControls();paint();
 if(location.hash==='#latte-art')fire('practiceArt');
 requestAnimationFrame(tick);

@@ -63,24 +63,26 @@ const glyphs={
  S:'78611e',T:'e44444',U:'999996',V:'999966',W:'999ff9',X:'996699',
  Y:'996444',Z:'f1248f','!':'444404','°':'4a4000',
  '0':'699996','1':'4c444e','2':'e1168f','3':'e1611e','4':'99f111',
- '5':'f8e11e','6':'68e996','7':'f12244','8':'696996','9':'699716','-':'000e00',',':'000048'
+ '5':'f8e11e','6':'68e996','7':'f12244','8':'696996','9':'699716','-':'000e00','–':'000f00','%':'912489'
 };
 // Wide glyphs need a fifth column for the diagonal or third dot.
 const wideGlyphs={M:[17,27,21,17,17,17],'…':[0,0,0,0,0,21]};
+// Punctuation only takes the room it needs.
+const slimGlyphs={'.':[0,0,0,0,0,1],',':[0,0,0,0,1,2],'’':[1,2,0,0,0,0],'·':[0,0,0,2,0,0]};
+const glyphWidth=ch=>ch===' '?2:wideGlyphs[ch]?5:ch==='.'?1:slimGlyphs[ch]?2:4;
 function textWidth(str){
  let width=-1;
- for(const ch of str)width+=wideGlyphs[ch]?6:ch===' '?3:5;
+ for(const ch of str)width+=glyphWidth(ch)+1;
  return width;
 }
-function letters(str,x,y,col){
+function letters(str,x,y,col,size=1){
  for(const ch of str){
-  if(ch===' '){x+=3;continue}
-  const wide=wideGlyphs[ch],width=wide?5:4;
+  const rows=wideGlyphs[ch]||slimGlyphs[ch],width=glyphWidth(ch);
   for(let j=0;j<6;j++){
-   const row=wide?wide[j]:parseInt(glyphs[ch]?.[j]||'0',16);
-   for(let i=0;i<width;i++)if(row&(1<<(width-1-i)))dot(x+i,y+j,col);
+   const row=rows?rows[j]:parseInt(glyphs[ch]?.[j]||'0',16);
+   for(let i=0;i<width;i++)if(row&(1<<(width-1-i)))rect(Math.round(x)+i*size,Math.round(y)+j*size,size,size,col);
   }
-  x+=width+1;
+  x+=(width+1)*size;
  }
 }
 function milkPanel(texture,degrees,cue){
@@ -294,21 +296,23 @@ function vapor(x,y,h,count,col){
 }
 // The latte close-up doubles the canvas so the milk can use finer pixels than
 // the cup around it. Everything else keeps its usual grid.
-function canvasScale(n){
- if(counter.width!==W*n){counter.width=W*n;counter.height=H*n}
+function canvasSize(w,h,n){
+ if(counter.width!==w*n||counter.height!==h*n){counter.width=w*n;counter.height=h*n}
  c.setTransform(n,0,0,n,0,0);
 }
-function draw(readout){
- canvasScale(s.pour?2:1);
- rect(0,0,W,H,paper);
+function draw(readout,text,label){
+ const [wide,tall]=viewSize();
+ canvasSize(wide,tall,s.pour?2:1);
+ rect(0,0,wide,tall,paper);
  const t=clock/1700;
  if(s.pour){drawArt(s.pour);drawBand(t);return}
- for(let i=0;i<W;i++){
+ for(let i=0;i<wide;i++){
   const h=Math.floor(89+21*Math.cos(i*.053+t)+9*Math.sin(i*.095-t*.63));
   field(i,h,1,168-h,null,ink,(_,j)=>.14*Math.sin(j/(168-h)*Math.PI)**2);
  }
- field(0,165,W,25,paper,orange,(x,j)=>Math.sin(Math.PI*x/W)*(.44-j*.017));
- rect(0,168,W,1,tan);
+ field(0,165,wide,25,paper,orange,(x,j)=>Math.sin(Math.PI*x/wide)*(.44-j*.017));
+ rect(0,168,wide,1,tan);
+ if(!closeup())drawMonitor(text,label);
  sparkle(23,31,3,orange);sparkle(32,23,1,ink);sparkle(238,36,2,orange);
  if(!milkGame())grinder();silvia();
  if(readout)milkPanel(...readout);

@@ -27,11 +27,10 @@ header p{margin-top:.6rem}
 h2{font-size:1.66rem;line-height:1.2;letter-spacing:-.045em;font-weight:650;display:flex;gap:.7rem;align-items:center}
 .tools,.row{display:flex;align-items:center;gap:1rem}
 .row{justify-content:space-between}
-.tools button,.row button,#pick{font:500 .88rem/1.35 Mono,monospace;color:var(--sub);min-height:42px;white-space:nowrap;gap:.42rem}
-.tools button:hover,.row button:hover,#pick:hover,summary:hover,.option:hover{color:var(--org)}
-.tools button svg,.row button svg,#pick svg{width:18px;height:18px}
-#sound[aria-pressed=true],#speed,#pick{color:var(--org)}
-.station{display:grid;grid-template-columns:minmax(0,1.73fr) minmax(20rem,1fr);align-items:center;gap:clamp(2rem,4vw,4rem)}
+.tools button,.row button{font:500 .88rem/1.35 Mono,monospace;color:var(--sub);min-height:42px;white-space:nowrap;gap:.42rem}
+.tools button:hover,.row button:hover,summary:hover,.option:hover{color:var(--org)}
+.tools button svg,.row button svg{width:18px;height:18px}
+#sound[aria-pressed=true]{color:var(--org)}
 #scene{position:relative;isolation:isolate;user-select:none;-webkit-user-select:none}
 canvas{image-rendering:pixelated;width:100%;height:auto;display:block}
 .hit{position:absolute;touch-action:none;cursor:pointer;border-radius:4px;-webkit-tap-highlight-color:transparent}
@@ -40,25 +39,11 @@ canvas{image-rendering:pixelated;width:100%;height:auto;display:block}
 #tip{position:absolute;pointer-events:none;transform:translate(-50%,-105%);font:500 .8rem Mono,monospace;white-space:nowrap;padding:.35rem .6rem;background:var(--ink);color:var(--bg);border-radius:5px;z-index:5}
 .bench>.row{margin:0 .4rem}
 #hints[aria-pressed=true] svg{color:var(--yellow)}
-aside{min-width:0}
-#pick{min-height:32px;justify-content:flex-start;max-width:100%}
-.plot{display:grid;grid-template-columns:1.55rem 1fr;align-items:stretch;margin:1.1rem 0 1.2rem;font: .75rem Mono,monospace;color:var(--muted)}
-#chart{width:100%;height:clamp(90px,8vw,115px);overflow:visible}
-#ticks,.times{display:flex;justify-content:space-between}
-#ticks{flex-direction:column;line-height:1;margin:-.3rem 0}
-.times{grid-column:2;margin-top:.55rem}
-#target,#actual{fill:none;vector-effect:non-scaling-stroke;stroke:var(--sub);stroke-width:1.5;stroke-dasharray:4 5}
-#actual{stroke:var(--org);stroke-dasharray:none;stroke-width:3;stroke-linejoin:round}
-.readings{display:grid;grid-template-columns:repeat(4,1fr);gap:.25rem;font:500 .8rem Mono,monospace;color:var(--sub)}
-.readings span{display:block;margin-bottom:.15rem}
-.readings b{font-weight:550;font-size:clamp(1.1rem,1.6vw,1.4rem);color:var(--ink);letter-spacing:-.06em}
-.readings small{font-size:.8rem;margin-left:.22rem}
-.prompt{border-top:1px solid var(--rule);margin-top:1.3rem;padding-top:1.2rem}
-#message{min-height:3.2em;line-height:1.5;color:var(--ink);text-wrap:pretty}
-#next{background:var(--org);color:var(--bg);font:600 .92rem Mono,monospace;padding:.75rem 1.1rem;border-radius:7px;margin-top:.9rem;min-height:46px}
-#next svg{fill:currentColor;stroke:none}
-#next:hover{filter:brightness(1.08)}#next:active{transform:translateY(1px)}
-#next:disabled{background:var(--card);color:var(--sub);cursor:default}
+#objects{position:absolute;left:0;top:0;width:100%;height:100%}
+/* Clear hit areas over the display that drawMonitor puts on the canvas. */
+#monitor .hit{touch-action:manipulation}
+#monitor .hit:disabled{cursor:default}
+#monitor .hit:focus-visible{outline:0}
 #band{height:16px;margin:2rem 0}
 .notes h2 svg{color:var(--org);width:25px;height:25px}
 details{border-bottom:1px solid var(--rule)}details:first-of-type{margin-top:1rem;border-top:1px solid var(--rule)}
@@ -76,25 +61,12 @@ dialog::backdrop{background:#10100dcf}
 .option span{font:.82rem Mono,monospace;color:var(--sub);text-align:right}
 .option[aria-pressed=true]{color:var(--org)}
 #panel strong{font:500 1.15rem Mono,monospace;color:var(--org)}
-@media(max-width:940px){
- .station{gap:1.5rem;grid-template-columns:minmax(0,1.4fr) minmax(18.5rem,1fr)}
- .plot{margin:.7rem 0 1rem}#chart{height:78px}
- h2{font-size:1.45rem}
-}
+@media(max-width:940px){h2{font-size:1.45rem}}
 @media(max-width:810px){
- .shell{max-width:39rem}
- .station{display:flex;flex-direction:column;align-items:stretch;gap:1rem}
  header{position:relative;margin-bottom:.6rem}
  .tools{position:absolute;right:0;top:0;gap:.8rem}
  .tools button{font-size:0;gap:0;width:36px}
  .tools button svg{width:21px;height:21px}
- aside{display:flex;flex-direction:column}
- .prompt{order:-1;margin:0 0 1.35rem;padding:.7rem 0;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;gap:.8rem}
- #message{min-height:0;font-size:.96rem}
- #next{flex-shrink:0;max-width:45%;padding:.65rem .85rem;margin:0;font-size:.86rem}
- #next svg{display:none}
- #chart{height:100px}
- .readings b{font-size:1.26rem}
  .bench>.row{margin:0}.tools button,#sound{color:var(--sub)}
  #band{height:10px}
 }
@@ -107,16 +79,13 @@ dialog::backdrop{background:#10100dcf}
  h1{font-size:clamp(1.85rem,9.25vw,3.15rem)}
  header{margin-top:1.6rem}header p{max-width:34ch}
  .tools{gap:.1rem;top:-2px}
- .station{gap:.35rem}
  #frame{margin:0 -2.5%}
  .row button{font-size:.83rem}
- .prompt{min-height:98px;margin-bottom:.9rem}
- .readings small{font-size:.75rem}
  footer small{float:none;display:block;margin-top:.5rem}
  summary{gap:.4rem}summary span{font-size:.75rem}
  dialog{padding:1rem}
 }
-@media(max-width:365px){.tools button{width:31px}#next{padding:.55rem}summary span{display:none}.readings b{font-size:1.04rem}}
+@media(max-width:365px){.tools button{width:31px}summary span{display:none}}
 
 
 .bench>.row{gap:4px}
@@ -125,7 +94,6 @@ dialog::backdrop{background:#10100dcf}
 #frame{position:relative}
 #scene{touch-action:pan-y}
 .station.steaming{display:block}
-.steaming aside{display:none}
 .steaming .bench{width:min(100%,31rem,max(23rem,58svh));margin-inline:auto}
 .steaming #frame{aspect-ratio:160/184;overflow:hidden;container-type:inline-size}
 .steaming #scene{position:absolute;width:162.5%;left:-46.25%;top:0}
@@ -151,7 +119,7 @@ dialog::backdrop{background:#10100dcf}
 #artPad[aria-disabled=true]{cursor:default}
 .art #practice svg{display:none}
 .art.complete #practice{color:var(--org)}
-#steamDisplay,#artStatus{
+#steamDisplay,#artStatus,.unseen{
  position:absolute;left:0;top:0;width:1px;height:1px;
  overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none
 }
