@@ -1,0 +1,6 @@
+/* Only what differs from ../coffee-corner/style.css, which this page also uses. */
+#scene{cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* Clear hit areas over the plants. The canvas outlines the one that is picked. */
+#plants .hit{touch-action:manipulation}
+#plants .hit:focus-visible{outline:0}
+@media(max-width:719px){#scene{max-width:30rem;margin-inline:auto}}

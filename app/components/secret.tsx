@@ -8,6 +8,7 @@ export function Secret({ href, label, children }: { href: string; label?: string
 }
 
 export const coffeeCorner = '/coffee-corner/index.html'
+export const garden = '/garden/index.html'
 
 export function CoffeeCup() {
   return (
@@ -16,6 +17,17 @@ export function CoffeeCup() {
       <path className="stir-b" fill="var(--gruvbox-grey2)" d="M5 1h1v2H5zm-1 2h1v2H4zm5-3h1v2H9zm-1 2h1v2H8z" />
       <path fill="var(--gruvbox-orange)" fillRule="evenodd" d="M1 6h14v5h-3v1h-2v1H4v-1H2v-1H1zm11 1v3h2V7z" />
       <path fill="currentColor" d="M2 6h9v1H2zM0 14h14v1H0z" />
+    </svg>
+  )
+}
+
+export function PottedPlant() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path className="stir-a" fill="var(--gruvbox-green)" d="M7 10V7H4V6H2V4H1V2h4v1h2v2h1V3h1V2h1V1h5v3h-1v2h-2v1H9v3z" />
+      <path className="stir-b" fill="var(--gruvbox-green)" d="M7 10V7H4V6H2V5H1V3h4v1h2v1h1V4h1V3h1V2h5v3h-1v1h-2v1H9v3z" />
+      <path fill="var(--gruvbox-orange)" d="M3 9h10v2h-1v3h-1v2H5v-2H4v-3H3z" />
+      <path fill="currentColor" d="M4 11h8v1H4z" />
     </svg>
   )
 }
