@@ -40,7 +40,7 @@ function createMilk(){
  const m={
   foam:make(N*N),tone:make(N*N),foam2:make(N*N),tone2:make(N*N),
   u:make(size),v:make(size),u2:make(size),v2:make(size),p:make(size),rhs:make(size),
-  backX:make(size),backY:make(size),wave:make(size),swell:make(size),energy:0,grip:0
+  backX:make(size),backY:make(size),wave:make(size),swell:make(size),energy:0,grip:0,load:0,trail:[]
  };
  // Crema tiger stripes. 0 is dark espresso, 1 golden crema, 2 milky.
  for(let j=0;j<N;j++)for(let i=spans[2*j];i<=spans[2*j+1];i++){
@@ -62,7 +62,7 @@ function foamNear(m,x,y,reach=10){
 }
 function stillMilk(m){
  for(const key of ['u','v','p','wave','swell'])m[key].fill(0);
- m.energy=0;
+ m.energy=0;m.load=0;m.trail=[];
 }
 // Bilinear lookup of a face or cell field. x and y are in grid units.
 function lookup(a,x,y){
@@ -84,27 +84,32 @@ function nearStream(jet,reach,scale,offX,offY,max,visit){
 }
 const TUNE={
  push:30,swing:80,pushR:4.5,pull:.22, // low spout: forward nudge, extra when swinging, reach, sideways drag
- drag:.43,dragR:3,sink:-420,         // high cut: wake strength, its reach, surface drawn under
+ blade:.75,bladeR:1.3,haul:.06,haulR:9, // high cut: a thin hard wake inside a wide gentle one
+ swallow:3.5,                         // surface drawn under, per pixel cut
+ line:1.25,carry:10,lag:4,            // the line it leaves: width, how far colour carries, how far behind it opens
+ stop:15,                             // how firmly the surface settles after a cut
  friction:2.8,foamFriction:1,grip:3.4,visc:12, // how soon the surface settles, and sooner under a cut
  sharp:.05,lace:.55,                  // a trace of edge tension, crema folded between leaves
  sor:1.78,iters:34                    // pressure solver
 };
 // jet: x0,y0 to x1,y1 is the path this step; area is the surface it adds;
 // lift 0 lays foam on top, 1 plunges under it; dwell 0..1 is how settled a high
-// stream is, and lets it bring coffee up; pace is the steadied speed in px/s; skin 0..1 opens dark crema;
+// stream is, and lets it bring coffee up; slice 0..1 is how far it is into a cut; skin 0..1 opens dark crema;
 // swing 0..1 is how hard the jug is being rocked.
 function stirMilk(m,dt,jet){
  const g=flowGrid,{u,v,u2,v2,p,rhs}=m;
  if(jet){
   const vx=(jet.x1-jet.x0)/dt,vy=(jet.y1-jet.y0)/dt;
-  const low=1-jet.lift,cut=jet.lift*smooth(18,42,jet.pace);
+  const low=1-jet.lift,cut=jet.lift*jet.slice;
   // A low spout leans over the milk and nudges it away from the jug.
-  // A high, moving stream hauls a narrow strip of the surface along with it.
+  // A high, moving stream slices: a thin strip races along with it while the
+  // surface on both sides is only eased the same way.
   const push=low*(1-jet.skin)*Math.min(1,dt*14);
-  const reach=low>.5?TUNE.pushR*2:TUNE.dragR*4;
-  // The wake is sharpest under the stream with long, soft shoulders.
-  const wake=low>.5?d=>Math.exp(-((d/TUNE.pushR)**2)):d=>Math.exp(-d/TUNE.dragR);
-  const pullX=vx*(low*TUNE.pull+cut*TUNE.drag),pullY=vy*(low*TUNE.pull+cut*TUNE.drag)+low*(TUNE.push+TUNE.swing*jet.swing);
+  const reach=low>.5?TUNE.pushR*2:TUNE.haulR*2;
+  const top=TUNE.blade+TUNE.haul;
+  const wake=low>.5?d=>Math.exp(-((d/TUNE.pushR)**2))
+   :d=>(TUNE.blade*Math.exp(-d/TUNE.bladeR)+TUNE.haul*Math.exp(-((d/TUNE.haulR)**2)))/top;
+  const pullX=vx*(low*TUNE.pull+cut*top),pullY=vy*(low*TUNE.pull+cut*top)+low*(TUNE.push+TUNE.swing*jet.swing);
   const grip=Math.min(1,push+cut);
   if(grip>0){
    nearStream(jet,reach,1,HALF,HALF-.5,CELLS,(k,d)=>{if(g.openU[k])u[k]+=(pullX-u[k])*grip*wake(d)});
@@ -117,8 +122,8 @@ function stirMilk(m,dt,jet){
  for(const k of g.order)rhs[k]=0;
  let gain=0;
  if(jet){
-  const cut=jet.lift*smooth(18,42,jet.pace);
-  gain=jet.area/dt*(1-cut)*(1-jet.lift*(1-jet.dwell))+TUNE.sink*cut;
+  const cut=jet.lift*jet.slice,ran=Math.hypot(jet.x1-jet.x0,jet.y1-jet.y0);
+  gain=jet.area/dt*(1-cut)*(1-jet.lift*(1-jet.dwell))-TUNE.swallow*ran/dt*cut;
   let sum=0;const near=[];
   nearStream(jet,3,1,HALF-.5,HALF-.5,CELLS,(k,d)=>{if(g.open[k]){const w=Math.exp(-d*d/2.2);near.push(k,w);sum+=w}});
   for(let i=0;i<near.length;i+=2)rhs[near[i]]=near[i+1]/sum*gain;
@@ -219,9 +224,10 @@ function carry(m,dt){
 }
 function land(m,dt,jet){
  const {foam,tone}=m,dx=jet.x1-jet.x0,dy=jet.y1-jet.y0,len=Math.hypot(dx,dy);
- const low=jet.lift<.5,cut=jet.lift*smooth(18,42,jet.pace);
+ const low=jet.lift<.5,cut=jet.lift*jet.slice;
  const core=low?limit(.5*jet.area/(len||.01),1,1.9):1.7;
  const lace=low?smooth(40,130,len/dt)*TUNE.lace:0;
+ if(low)endCut(m);else if(cut>0)slice(m,jet,len,cut);
  nearStream(jet,core+2.2,RES,MID,MID,N-1,(q,d,along)=>{
   if((q%N-MID)**2+(Math.floor(q/N)-MID)**2>95*95)return;
   if(low&&jet.skin>0){
@@ -243,6 +249,43 @@ function land(m,dt,jet){
   foam[q]*=1-sink;
   tone[q]+=(.2+.8*jet.white-tone[q])*sink*.6;
  });
+}
+// A cut drags the colour it came from: coffee into the milk, then milk out into
+// the coffee. The line narrows as that runs out, so both ends finish in a point.
+function slice(m,jet,len,cut){
+ const {foam,trail}=m,cx=MID+jet.x1*RES,cy=MID+jet.y1*RES;
+ let here=0,n=0;
+ for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(i*i+j*j<10){
+  here+=foam[limit(Math.round(cy)+j,0,N-1)*N+limit(Math.round(cx)+i,0,N-1)];n++;
+ }
+ here/=n;
+ m.load+=(here-m.load)*(1-Math.exp(-len/TUNE.carry));
+ const gap=here-m.load;
+ if(!len)return;
+ trail.push({x0:jet.x0,y0:jet.y0,x1:jet.x1,y1:jet.y1,len,color:gap>0?0:jet.white,cut,
+  width:TUNE.line*Math.min(1,Math.abs(gap)*1.15)-.06});
+ // The line opens behind the stream, where the milk is no longer drawn under.
+ let behind=0;
+ for(const part of trail)behind+=part.len;
+ while(trail.length&&behind-trail[0].len>TUNE.lag){behind-=trail[0].len;openCut(m,trail.shift())}
+}
+function openCut(m,{color,width,cut,...path}){
+ if(width<=0)return;
+ const {foam}=m;
+ nearStream(path,width+.6,RES,MID,MID,N-1,(q,d)=>{
+  if((q%N-MID)**2+(Math.floor(q/N)-MID)**2>95*95)return;
+  foam[q]+=(color-foam[q])*limit((width+.3-d)/.6,0,1)*Math.min(1,width*2.5)*cut;
+ });
+}
+// Open the last stretch once the stream stops, narrowing to nothing. The surface
+// settles at once, or it would coast on and round off the tip.
+function endCut(m){
+ if(!m.trail.length)return;
+ let left=m.trail.reduce((sum,part)=>sum+part.len,0);
+ for(const part of m.trail){
+  left-=part.len;openCut(m,{...part,width:part.width*Math.min(1,left/TUNE.lag)});
+ }
+ m.trail.length=0;m.load=0;m.grip=TUNE.stop;
 }
 // Shallow ripples, only used to light the surface.
 function ripple(m,dt){

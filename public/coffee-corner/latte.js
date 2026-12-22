@@ -27,7 +27,7 @@ function curve(points){
  }
  return list;
 }
-const middle=[[0,-31],[0,38]];
+const middle=[[0,-31],[0,42]];
 const designs=[
  {name:'Heart',info:'One pool, then cut',steps:[pool(0,0,25),cut(middle)]},
  {name:'Hollow heart',info:'Pool, open the middle, cut',steps:[
@@ -46,9 +46,9 @@ const designs=[
   rock([5,-8],[9,-30],9,6,.1,2.3,2.1,'Rock up to the right',-.45),
   cut([[2,-43],[-8,-4]],'Swipe down the left edge',.6),
   // Rests at both ends: a pool for the chest and a smaller one for the head.
-  {line:true,path:curve([[-10,-4],[-11,-14],[-12,-24],[-15,-32],[-20,-33]]),time:1.6,rest:[.35,.6],cue:'Hold then draw the neck'},
+  {line:true,path:curve([[-10,-4],[-11,-14],[-12,-24],[-15,-32],[-20,-33]]),time:1.85,rest:[.35,.85],cue:'Hold then draw the neck'},
   // The head is small, so this line follows wherever it ended up.
-  {...cut([[-16,-41],[-25,-12]],'Flick down for the beak',.4),follow:true}]},
+  {...cut([[-17,-40],[-26,-10]],'Flick down for the beak',.4),follow:true}]},
  {name:'Free pour',info:'No guide',steps:[]}
 ];
 for(const {steps} of designs)for(const step of steps)if(step.path){
@@ -60,7 +60,7 @@ function startArt(fromSteam,practice=false){
  milk.silk=quality;
  s.pour={fromSteam,practice,quality,milk,history:[],volume:0,strokes:0,
   x:CX,y:CY,aim:false,held:null,keys:new Set(),shift:false,alt:false,
-  high:false,lift:0,tail:false,pouring:false,jet:{x:0,y:0},path:[],time:0,ml:0,pace:0,swing:0,vx:0,vy:0,glide:0,dwell:0,skin:false,rest:9,
+  high:false,lift:0,tail:false,pouring:false,jet:{x:0,y:0},path:[],time:0,ml:0,pace:0,swing:0,vx:0,vy:0,glide:0,dwell:0,slice:0,from:[0,0],skin:false,rest:9,
   step:0,offset:[0,0],laid:0,sunk:0,cut:0,ran:0,pause:0,bubbles:bubbles(quality)};
  aimHeight(s.pour);
 }
@@ -119,7 +119,7 @@ function artPress(id,x,y){
  a.jet.x=a.x-CX;a.jet.y=a.y-CY;
  // A new pool keeps a seam of crema around it. A line joins what is there.
  a.skin=!guideStep(a)?.line&&foamNear(a.milk,a.jet.x,a.jet.y);
- a.held={id};a.pouring=true;a.path=[];a.time=0;a.ml=0;a.pace=0;a.swing=0;a.vx=0;a.vy=0;a.glide=0;a.dwell=0;a.sunk=0;a.cut=0;a.ran=0;a.pause=0;
+ a.held={id};a.pouring=true;a.path=[];a.time=0;a.ml=0;a.pace=0;a.swing=0;a.vx=0;a.vy=0;a.glide=0;a.dwell=0;a.slice=0;a.from=[a.jet.x,a.jet.y];a.milk.load=0;a.sunk=0;a.cut=0;a.ran=0;a.pause=0;
  // An idle jug is already where it should be, so a new pour never drifts.
  a.lift=+jugHigh(a);
  a.strokes++;
@@ -142,6 +142,11 @@ function artRelease(id){
 // The jug follows the drawn line at the pace of a real hand. A quick flick
 // still plays out as a full stroke, and nothing is skipped between frames.
 function pourStep(a,dt){
+ // A cut is thin and quick, so it is worked out in finer steps.
+ const parts=a.slice>0||a.lift>.5?Math.min(3,Math.ceil(dt*75)):1;
+ for(let i=0;i<parts&&a.pouring;i++)pourPart(a,dt/parts);
+}
+function pourPart(a,dt){
  a.lift=limit(a.lift+((a.held?jugHigh(a):a.tail)?1:-1)*dt/.13,0,1);
  const lift=smooth(0,1,a.lift),{jet,path}=a,x0=jet.x,y0=jet.y;
  let left=0,x=x0,y=y0;
@@ -154,8 +159,6 @@ function pourStep(a,dt){
   else{jet.x+=(u-jet.x)*reach/d;jet.y+=(v-jet.y)*reach/d}
   reach-=d;
  }
- // Only a deliberate pause lets a high stream sink and open a hole. The pace
- // is averaged, because no hand is ever perfectly still.
  const speed=Math.hypot(jet.x-x0,jet.y-y0)/dt;
  a.pace+=(speed-a.pace)*(1-Math.exp(-dt/.06));
  // Rocking keeps coming back, so its average speed is high but its average
@@ -165,7 +168,15 @@ function pourStep(a,dt){
  a.vx+=((jet.x-x0)/dt-a.vx)*ease;a.vy+=((jet.y-y0)/dt-a.vy)*ease;
  const drift=Math.hypot(a.vx,a.vy);
  a.glide=smooth(.6,.92,drift/(a.swing+1))*smooth(10,28,drift);
- a.dwell=limit(a.dwell+(lift>.5&&a.pace<26?dt:-5*dt),0,.65);
+ // A high stream that stays put sinks and opens a hole. Once it sets off it is
+ // a cut, however slow, and stays one, so pausing at the end keeps a clean tip.
+ // The anchor creeps after it, because no hand is ever perfectly still.
+ if(lift<.5){a.slice=0;a.from=[jet.x,jet.y]}
+ else if(a.slice<1){
+  a.slice=Math.max(a.slice,smooth(3,7,Math.hypot(jet.x-a.from[0],jet.y-a.from[1])));
+  a.from=a.from.map((q,i)=>q+((i?jet.y:jet.x)-q)*(1-Math.exp(-dt/.45)));
+ }
+ a.dwell=limit(a.dwell+(lift>.5&&a.slice<.2?dt:-5*dt),0,.65);
  const dwell=smooth(.3,.6,a.dwell);
  a.time+=dt;
  // The stream builds up as the jug tips. Drawing a line takes a gentler tip,
@@ -176,7 +187,7 @@ function pourStep(a,dt){
  const ml=Math.min(capacity-a.volume,dt*rate),skin=a.skin&&lift<.5&&a.ml<2.2&&a.ran<2.5&&a.pace<24?1:0;
  // Milk never leaves a jug perfectly evenly, which is what ripples a pool.
  const pulse=1-.5*(1-a.glide)*Math.max(0,Math.sin(a.time*13-1))**6;
- stirMilk(a.milk,dt,{x0,y0,x1:jet.x,y1:jet.y,lift,skin,dwell,pace:a.pace,
+ stirMilk(a.milk,dt,{x0,y0,x1:jet.x,y1:jet.y,lift,skin,dwell,slice:a.slice,
   swing:limit((a.swing-50)/90,0,1)*(1-a.glide),white:(.67+.33*a.quality)*pulse,
   area:ml*((40*(.65+.35*a.quality)*(skin?1.8:1))*(1-lift)+52*lift)});
  driftBubbles(a,dt);
@@ -187,7 +198,7 @@ function pourStep(a,dt){
  a.volume=Math.min(capacity,a.volume+ml);
  if(a.volume>=capacity-.001){a.volume=capacity;if(a.held)artRelease(a.held.id);a.path=[];ping(610,.15)}
  // Even a tap pours for a moment.
- if(!a.held&&!a.path.length&&a.time>=.12){a.pouring=false;a.aim=false;advance(a)}
+ if(!a.held&&!a.path.length&&a.time>=.12){a.pouring=false;a.aim=false;endCut(a.milk);advance(a)}
 }
 const stepProgress=(a,step)=>step.line?jugHigh(a)?0:a.ran/(step.length*.9)
  :!step.high?a.laid/step.ml:step.path?a.cut/(step.length*.55):a.sunk/step.ml;
@@ -250,7 +261,7 @@ function artCue(a){
   if(!!step.high!==jugHigh(a)&&!a.pouring)return step.high?'Tap high to lift the jug':'Tap low to lower the jug';
   if(!a.held)return step.cue;
   const done=stepProgress(a,step);
-  if(step.line)return done<.85?step.cue:a.pause<.45?'Pause for the head':'Now let go';
+  if(step.line)return done<.85?step.cue:a.pause<.65?'Pause for the head':'Now let go';
   if(done>=1)return 'Now let go';
   if(step.spot)return 'Keep holding';
   if(step.base)return done<step.base?'Keep rocking':'Keep rocking and climb';
