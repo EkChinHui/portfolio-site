@@ -1,12 +1,12 @@
-# Welcome new visitors on the landing screen
+# Guide first-time visitors into the portfolio
 
 ## Why
-A short greeting from Chin Hui invites first-time visitors to explore the portfolio.
+The first design put a static greeting by the portrait. The revised direction is a short personal introduction that unfolds on the landing screen before revealing the portfolio.
 
 ## What Changes
-- Place “Welcome! Feel free to look around.” in a speech bubble by the portrait.
-- Show it on the first homepage visit per browser, with no extra click or delay.
-- Keep the existing introduction, portrait interaction and links in place.
+- Offer a guided intro and a direct route to the homepage on first visit.
+- Use warm particles to introduce Chin Hui, his AI work and his record collection. End with “Feel free to look around.”
+- Let visitors skip, pause or advance the sequence. Keep a replay control on the homepage.
 
 ## Impact
-The homepage hero and its styles change. A local browser flag records that the greeting has appeared.
+This experiment is limited to the homepage. A local browser flag remembers the choice. The current content and links remain available without JavaScript or canvas.

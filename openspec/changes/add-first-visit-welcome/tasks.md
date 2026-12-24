@@ -1,4 +1,4 @@
 ## 1. Implementation
-- [ ] 1.1 Add the greeting to the hero and remember the first visit locally.
-- [ ] 1.2 Style the speech bubble for both themes and narrow screens.
-- [ ] 1.3 Check first and repeat visits, the hero links, the production build and types.
+- [x] 1.1 Offer the guided welcome once per browser with a direct entry and replay option.
+- [x] 1.2 Add interactive particle lettering and skippable scenes with reduced motion support.
+- [x] 1.3 Verify the production build, types, first and repeat visits, keyboard controls and mobile layout.

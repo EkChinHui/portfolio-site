@@ -1,6 +1,7 @@
 import { BlogPosts } from 'app/components/posts'
 import Link from 'next/link'
 import { Hero } from 'app/components/hero'
+import { Welcome } from './components/welcome/welcome'
 import { ProjectGrid } from './components/project-grid'
 import { Interests } from './components/interests'
 import { Experience } from 'app/components/experience'
@@ -82,6 +83,7 @@ export default function Page() {
           and AI governance for our assistant.
         </p>
         <Interests />
+        <Welcome />
       </section>
     </>
   )
