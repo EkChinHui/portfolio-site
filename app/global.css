@@ -690,6 +690,35 @@ table {
 }
 
 .hero h1 span { color: var(--gruvbox-orange); }
+.hero h1:focus { outline: none; }
+.hero button { cursor: pointer; }
+@media (scripting: none) { button.hero-tour { display: none; } }
+
+.hero-tour {
+  white-space: nowrap;
+  color: var(--gruvbox-fg1);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--gruvbox-orange);
+  text-underline-offset: 4px;
+}
+.hero-tour:hover, .hero-tour span { color: var(--gruvbox-orange); }
+
+.portrait .project-visual {
+  aspect-ratio: 1;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.portrait .project-visual svg { width: 118%; max-width: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-story, .portrait .project-visual svg {
+    animation: hero-enter .3s var(--ease-smooth);
+  }
+  @keyframes hero-enter {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+}
 
 .hero-role {
   text-wrap: balance;
@@ -918,7 +947,7 @@ table {
 @media (min-width: 701px) and (max-width: 1023px) {
   .project-grid { grid-template-columns: 1fr; }
   .project-card { flex-direction: row; }
-  .project-visual { width: 35%; aspect-ratio: auto; }
+  .project-card .project-visual { width: 35%; aspect-ratio: auto; }
   .hero { gap: 1.75rem; }
 }
 

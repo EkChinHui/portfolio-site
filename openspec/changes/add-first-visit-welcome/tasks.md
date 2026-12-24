@@ -1,4 +1,4 @@
 ## 1. Implementation
-- [x] 1.1 Offer the guided welcome once per browser with a direct entry and replay option.
-- [x] 1.2 Add interactive particle lettering and skippable scenes with reduced motion support.
-- [x] 1.3 Verify the production build, types, first and repeat visits, keyboard controls and mobile layout.
+- [x] 1.1 Replace the full-screen introduction with a first-visit greeting in the existing hero.
+- [x] 1.2 Use the homepage project illustrations and link to the relevant work and writing.
+- [x] 1.3 Verify both themes, first and return visits, keyboard controls, responsive layout and production build.

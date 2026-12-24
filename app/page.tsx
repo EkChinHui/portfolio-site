@@ -1,7 +1,7 @@
 import { BlogPosts } from 'app/components/posts'
 import Link from 'next/link'
 import { Hero } from 'app/components/hero'
-import { Welcome } from './components/welcome/welcome'
+import { ProjectVisual } from './components/project-visual'
 import { ProjectGrid } from './components/project-grid'
 import { Interests } from './components/interests'
 import { Experience } from 'app/components/experience'
@@ -53,7 +53,10 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
       />
-      <Hero />
+      <Hero art={{
+        work: <ProjectVisual visual="assistant" />,
+        vinyl: <ProjectVisual visual="vinyl" />,
+      }} />
 
       <section id="work" tabIndex={-1} aria-labelledby="selected-work">
         <div className="section-heading">
@@ -83,7 +86,6 @@ export default function Page() {
           and AI governance for our assistant.
         </p>
         <Interests />
-        <Welcome />
       </section>
     </>
   )

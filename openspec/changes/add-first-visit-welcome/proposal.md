@@ -1,12 +1,12 @@
-# Guide first-time visitors into the portfolio
+# Welcome visitors inside the homepage introduction
 
 ## Why
-The first design put a static greeting by the portrait. The revised direction is a short personal introduction that unfolds on the landing screen before revealing the portfolio.
+Visitors should recognise Chin Hui’s portfolio from the first moment. The introduction can tell a short story while keeping the navigation, work and contact links available.
 
 ## What Changes
-- Offer a guided intro and a direct route to the homepage on first visit.
-- Use warm particles to introduce Chin Hui, his AI work and his record collection. End with “Feel free to look around.”
-- Let visitors skip, pause or advance the sequence. Keep a replay control on the homepage.
+- Welcome first-time visitors beside the existing portrait. Let them choose a short tour or browse as usual.
+- Use the existing hero to introduce two projects at the reader’s pace. Pair each story with its illustration from Selected work.
+- Keep the site typography, palette, background, navigation and accessibility preferences throughout.
 
 ## Impact
-This experiment is limited to the homepage. A local browser flag remembers the choice. The current content and links remain available without JavaScript or canvas.
+The homepage uses one local flag to remember visits. Returning visitors can start the tour again from the introduction.
