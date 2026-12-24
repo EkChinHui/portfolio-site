@@ -12,11 +12,9 @@ import {
   type RGB,
 } from '../dither/core'
 import { LavaLamp as Engine, type Ramps } from './engine'
+import { cellFor, offerLava, type Box } from './loan'
 import { getLavaPaused, subscribeLavaPaused } from '../motion/lava-pause'
 
-// The dither grid is capped so a big screen costs about the same as a laptop
-const MIN_CELL = 3 // CSS pixels per dither cell
-const MAX_GRID_WIDTH = 420
 const FPS_BRIGHT = 24
 const FPS_DIM = 15
 const DESKTOP_BLOBS = 8
@@ -94,21 +92,19 @@ export function LavaLamp() {
     let tile = getTile(getPattern())
     let image: ImageData | null = null
     let started = false
+    let lent = false
     let frame = 0
     let last = 0
     let lastDraw = 0
 
-    const draw = (now: number) => {
-      if (!image || !ramps) return
-      lamp.render(image.data, tile, ramps, now)
+    const draw = (now: number, colours = ramps) => {
+      if (!image || !colours) return
+      lamp.render(image.data, tile, colours, now)
       ctx.putImageData(image, 0, 0)
     }
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect()
-      if (rect.width < 1 || rect.height < 1) return
-      const cell = Math.max(MIN_CELL, rect.width / MAX_GRID_WIDTH)
-      lamp.resize(rect.width, rect.height, cell, !started)
+    const fit = (width: number, height: number, cell: number) => {
+      lamp.resize(width, height, cell, !started)
       if (!started) {
         lamp.warmUp(WARM_UP_SECONDS)
         started = true
@@ -120,6 +116,13 @@ export function LavaLamp() {
         for (let i = 3; i < fresh.data.length; i += 4) fresh.data[i] = 255
         image = fresh
       }
+    }
+
+    const resize = () => {
+      if (lent) return
+      const rect = canvas.getBoundingClientRect()
+      if (rect.width < 1 || rect.height < 1) return
+      fit(rect.width, rect.height, cellFor(rect.width))
       draw(performance.now())
     }
 
@@ -138,7 +141,7 @@ export function LavaLamp() {
 
     // While paused, draw again only when something changes
     const redraw = () => {
-      if (paused) draw(performance.now())
+      if (paused && !lent) draw(performance.now())
     }
 
     const start = () => {
@@ -152,6 +155,7 @@ export function LavaLamp() {
       const next = getLavaPaused()
       if (next === paused) return
       paused = next
+      if (lent) return
       if (paused) {
         cancelAnimationFrame(frame)
         draw(performance.now())
@@ -161,13 +165,13 @@ export function LavaLamp() {
     })
 
     const onPointerMove = (e: PointerEvent) => {
-      if (paused || e.pointerType !== 'mouse') return
+      if (paused || lent || e.pointerType !== 'mouse') return
       if (e.movementX === 0 && e.movementY === 0) return
       lamp.stir(e.clientX, e.clientY, e.movementX, e.movementY)
     }
 
     const onClick = (e: MouseEvent) => {
-      if (paused) return
+      if (paused || lent) return
       const target = e.target as Element | null
       if (target?.closest?.(INTERACTIVE)) return
       // A click that ends a text selection should not disturb the wax
@@ -179,9 +183,48 @@ export function LavaLamp() {
       // Wait a frame so the new theme's colours have been applied
       requestAnimationFrame(() => {
         ramps = readRamps()
-        draw(performance.now())
+        if (!lent) draw(performance.now())
       })
     }
+
+    const stopOffer = offerLava(() => {
+      if (!ramps) return null
+      lent = true
+      cancelAnimationFrame(frame)
+      const place = (box: Box | null) => {
+        Object.assign(canvas.style, { transform: '', width: '', height: '' })
+        const cell = cellFor(document.documentElement.clientWidth)
+        if (!box) {
+          const rect = canvas.getBoundingClientRect()
+          fit(rect.width, rect.height, cell)
+          return
+        }
+        fit(box.w, box.h, cell)
+        // Moved with a transform, so browsers don't count it as the page shifting about
+        Object.assign(canvas.style, {
+          transform: `translate(${box.x}px, ${box.y}px)`,
+          width: `${lamp.gridW * cell}px`,
+          height: `${lamp.gridH * cell}px`,
+        })
+      }
+      return {
+        siteRamps: () => ramps!,
+        place,
+        veil: (amount) => canvas.style.setProperty('--veil', String(amount)),
+        draw(dt, now, colours) {
+          lamp.step(dt)
+          draw(now, colours)
+        },
+        giveBack() {
+          if (!lent) return
+          lent = false
+          canvas.style.removeProperty('--veil')
+          place(null)
+          draw(performance.now())
+          if (!paused) start()
+        },
+      }
+    })
 
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
@@ -198,6 +241,7 @@ export function LavaLamp() {
 
     return () => {
       cancelAnimationFrame(frame)
+      stopOffer()
       observer.disconnect()
       stopTheme()
       stopPattern()

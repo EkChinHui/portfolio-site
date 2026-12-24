@@ -670,7 +670,10 @@ table {
 }
 
 .lava-lamp {
-  mask-image: linear-gradient(110deg, #0002 5%, #0002 41%, #0009 80%, black);
+  /* How much of the fade behind the text applies. The first-visit intro eases it in from 0. */
+  --veil: 1;
+  --thin: rgb(0 0 0 / calc(1 - 0.8667 * var(--veil)));
+  mask-image: linear-gradient(110deg, var(--thin) 5%, var(--thin) 41%, rgb(0 0 0 / calc(1 - 0.4 * var(--veil))) 80%, black);
 }
 
 .hero {
@@ -935,7 +938,7 @@ table {
   .hero-role {
   text-wrap: balance; margin-top: 0.65rem; }
   .hero-summary { margin: 1rem 0 1.35rem; }
-  .lava-lamp { mask-image: linear-gradient(175deg, #0008 2%, #0002 32%, #0002); }
+  .lava-lamp { mask-image: linear-gradient(175deg, rgb(0 0 0 / calc(1 - 0.4667 * var(--veil))) 2%, var(--thin) 32%, var(--thin)); }
   .project-grid { grid-template-columns: minmax(0, 1fr); }
   .section-break { margin: 2.5rem 0; }
   .about, .site-shell footer { margin-top: 2.5rem; }
@@ -943,3 +946,132 @@ table {
   .btn { padding-inline: clamp(0.5rem, 3vw, 0.75rem); }
   .scroll-top-btn { right: 0.7rem; bottom: 0.7rem; }
 }
+
+/* ===== FIRST VISIT =====
+   A new visitor switches on a lamp and dives into it; see components/intro. The page keeps
+   loading underneath as usual. data-intro on <html> says how far along it is:
+   wait (scripts still loading), room (the lamp is up), arrive (the page is coming in). */
+html[data-intro='wait'], html[data-intro='room'] { overflow: hidden; }
+
+html[data-intro='wait'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #15100d;
+}
+
+html[data-intro='room'] :is(.site-shell, .skip-link) { visibility: hidden; opacity: 0; }
+
+html[data-intro='arrive'] :is(.nav-container, .hero-copy > *, .portrait, main > :not(.hero), .site-shell > footer) {
+  animation: arrive 0.9s var(--ease-smooth) backwards;
+}
+html[data-intro='arrive'] .nav-container { --from: -26px; }
+html[data-intro='arrive'] .hero-copy > :nth-child(2) { animation-delay: 0.1s; }
+html[data-intro='arrive'] .hero-copy > :nth-child(3) { animation-delay: 0.18s; }
+html[data-intro='arrive'] .hero-copy > :nth-child(4) { animation-delay: 0.26s; }
+html[data-intro='arrive'] .portrait { animation-delay: 0.16s; }
+html[data-intro='arrive'] :is(main > :not(.hero), .site-shell > footer) { animation-delay: 0.36s; }
+@keyframes arrive { from { opacity: 0; translate: 0 var(--from, 26px); } }
+
+.intro {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 60;
+  overflow: hidden;
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #fbf1c7;
+}
+html[data-intro='arrive'] .intro { pointer-events: none; }
+
+/* The room comes up out of the dark */
+.intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #15100d;
+  pointer-events: none;
+  animation: dawn 0.9s ease-out forwards;
+}
+@keyframes dawn { to { opacity: 0; } }
+
+.intro-scene { position: absolute; inset: 0; will-change: transform; }
+.intro-scene canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
+
+.intro-say {
+  position: absolute;
+  font: 500 clamp(1.15rem, 2.3vw, 2.6rem)/1.3 var(--font-geist-sans), sans-serif;
+  letter-spacing: -0.02em;
+  opacity: 0;
+  translate: 0 10px;
+  transition: opacity 0.5s, translate 0.7s var(--ease-smooth);
+}
+.intro-say span { display: inline-block; white-space: nowrap; }
+
+.intro-hint {
+  position: absolute;
+  top: 0;
+  padding: 0.45rem 0.8rem;
+  border-radius: 6px;
+  background: #15100d;
+  font: 500 0.9rem/1.3 var(--font-geist-mono), monospace;
+  white-space: nowrap;
+  translate: -50% 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+.intro-say[data-on='true'], .intro-hint[data-on='true'] { opacity: 1; translate: var(--rest, 0) 0; }
+.intro-hint { --rest: -50%; }
+
+.intro-cord {
+  position: absolute;
+  top: 0;
+  width: 56px;
+  margin-left: -28px;
+  transform-origin: 50% 0;
+  cursor: grab;
+}
+.intro-cord:active { cursor: grabbing; }
+.intro-cord::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  bottom: 26px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: repeating-linear-gradient(#cdb48a 0 6px, #8c734e 6px 9px);
+}
+.intro-cord::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 18px;
+  height: 30px;
+  margin-left: -9px;
+  background: #e78a4e;
+  box-shadow: inset 6px 0 #f6bd7a, inset -6px 0 #994106;
+  clip-path: polygon(33% 0, 67% 0, 67% 20%, 100% 20%, 100% 90%, 83% 90%, 83% 100%, 17% 100%, 17% 90%, 0 90%, 0 20%, 33% 20%);
+}
+
+.intro-skip {
+  position: fixed;
+  right: max(1rem, 2vw);
+  bottom: 1rem;
+  z-index: 1;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 8px;
+  background: #15100dd9;
+  font: 500 0.9rem/1 var(--font-geist-mono), monospace;
+  cursor: pointer;
+}
+.intro button:focus-visible { outline-color: #f6bd7a; }

@@ -25,4 +25,6 @@ Open [localhost:3000](http://localhost:3000). Run `npm run build` to check the p
 
 Move the pointer over the portrait to reveal the photo. Move or click on the lava lamp to stir or heat it. The navigation includes a pause control and a theme switch. The lamp starts paused when reduced motion is requested unless a visitor has saved a preference.
 
+A first visit to the home page opens in a dark room with a lamp to switch on, then dives into the site. The code is in `app/components/intro`. It plays once per browser: to see it again, use a private window or delete `lamp-seen` from local storage.
+
 Check both themes, keyboard navigation, 320px screens, project links and `/og?title=Projects` before release. The GitHub Actions workflow builds and publishes a container image to GHCR on pushes to `main`.

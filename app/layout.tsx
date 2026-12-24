@@ -8,6 +8,8 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import Footer from './components/footer'
 import { PageTransition } from './components/page-transition'
 import { LavaLamp } from './components/lava/lava-lamp'
+import { FirstVisit } from './components/intro/first-visit'
+import { introGate } from './components/intro/gate'
 import { ScrollToTop } from './components/scroll-to-top'
 import { baseUrl } from './sitemap'
 
@@ -64,6 +66,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
+      suppressHydrationWarning // introGate may add data-intro before React starts
       className={cx(
         GeistSans.variable,
         GeistMono.variable
@@ -74,10 +77,12 @@ export default function RootLayout({
       }}
     >
       <body className="antialiased">
+        <script dangerouslySetInnerHTML={{ __html: introGate }} />
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>
         <LavaLamp />
+        <FirstVisit />
         <div className="site-shell">
           <Navbar />
           <PageTransition>
