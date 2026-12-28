@@ -635,6 +635,7 @@ table {
 }
 
 .nav-container {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1039,7 +1040,7 @@ html[data-intro='arrive'] .intro { pointer-events: none; }
   cursor: grab;
 }
 .intro-cord:active { cursor: grabbing; }
-.intro-cord::before {
+:is(.intro-cord, .replay-cord)::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -1049,7 +1050,7 @@ html[data-intro='arrive'] .intro { pointer-events: none; }
   margin-left: -1.5px;
   background: repeating-linear-gradient(#cdb48a 0 6px, #8c734e 6px 9px);
 }
-.intro-cord::after {
+:is(.intro-cord, .replay-cord)::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -1061,6 +1062,45 @@ html[data-intro='arrive'] .intro { pointer-events: none; }
   box-shadow: inset 6px 0 #f6bd7a, inset -6px 0 #994106;
   clip-path: polygon(33% 0, 67% 0, 67% 20%, 100% 20%, 100% 90%, 83% 90%, 83% 100%, 17% 100%, 17% 90%, 0 90%, 0 20%, 33% 20%);
 }
+
+/* The same cord hangs from the menu on the home page, to play the intro again */
+.nav-container .replay-cord {
+  position: absolute;
+  top: 100%;
+  right: 11px; /* centred under the theme switch */
+  z-index: 5;
+  width: 40px;
+  height: calc(92px + var(--stretch, 0px) + var(--pull, 0px));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: height 0.25s var(--ease-pop);
+}
+.nav-container .replay-cord:active { cursor: grabbing; transition: none; }
+.replay-cord::before { top: 0; }
+.replay-cord span {
+  position: absolute;
+  right: 100%;
+  bottom: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 6px;
+  background: #15100d;
+  color: #fbf1c7;
+  font: 500 0.8rem/1.3 var(--font-geist-mono), monospace;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.replay-cord:is(:focus-visible, :active) span { opacity: 1; }
+@media (hover: hover) {
+  .replay-cord:hover { --stretch: 12px; }
+  .replay-cord:hover span { opacity: 1; }
+}
+@media (max-width: 700px) { .nav-container .replay-cord { right: 2px; } }
+/* The intro is all movement, so it isn't offered to people who ask for less */
+@media (prefers-reduced-motion: reduce) { .nav-container .replay-cord { display: none; } }
 
 .intro-skip {
   position: fixed;

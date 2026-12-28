@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { TransitionLink } from './transition-link'
 import { ThemeToggle } from './theme-toggle'
+import { ReplayCord } from './intro/replay-cord'
 import { LavaToggle } from './motion/lava-toggle'
 
 const pages = [
@@ -31,6 +32,7 @@ export function Navbar() {
         <LavaToggle />
         <ThemeToggle />
       </div>
+      {pathname === '/' && <ReplayCord />}
     </nav>
   )
 }
