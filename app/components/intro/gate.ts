@@ -1,4 +1,5 @@
 export const SEEN_KEY = 'lamp-seen'
+export const REPLAY_EVENT = 'intro-replay'
 
 // Runs before the first paint, so a returning visitor never sees the intro start and a new
 // one never sees the page flash up first. Only a fresh arrival at the top of the home page
