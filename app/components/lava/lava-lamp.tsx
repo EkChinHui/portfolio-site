@@ -63,18 +63,30 @@ export function LavaLamp() {
   const pathname = usePathname()
   const isHome = pathname === '/'
 
-  // Brightness follows the page: full in the home page's opening screen, dim behind text
+  // Brightness follows the page: full in the home page's opening screen, dim behind text,
+  // and lit again from below as the footer arrives. The canvas takes the brighter of the
+  // two; the mask in global.css then holds the part behind text down to --body.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const update = () => {
       const fade = isHome ? smoothstep(window.scrollY / (window.innerHeight * 0.65)) : 1
-      canvas.style.opacity = String(1 - (1 - DIM_OPACITY) * fade)
+      const body = 1 - (1 - DIM_OPACITY) * fade
+      const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY
+      const end = 1 - smoothstep(left / (window.innerHeight * 0.5))
+      const opacity = Math.max(body, end)
+      canvas.style.opacity = String(opacity)
+      canvas.style.setProperty('--body', String(body / opacity))
+      canvas.style.setProperty('--end', String(end / opacity))
     }
     update()
+    // The page's height changes as pages, images and fonts arrive
+    const observer = new ResizeObserver(update)
+    observer.observe(document.body)
     window.addEventListener('scroll', update, { passive: true })
     window.addEventListener('resize', update)
     return () => {
+      observer.disconnect()
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
     }

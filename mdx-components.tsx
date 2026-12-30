@@ -84,6 +84,7 @@ function createHeading(level: number) {
           href: `#${slug}`,
           key: `link-${slug}`,
           className: 'anchor',
+          'aria-label': `Link to ${String(children)}`,
         }),
       ],
       children

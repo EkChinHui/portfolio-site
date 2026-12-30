@@ -16,7 +16,7 @@ const roles: Role[] = [
 export function Experience() {
   return (
     <section>
-      <h2 className="mb-4 text-xl font-semibold tracking-tighter">Experience</h2>
+      <div className="section-heading"><h2>Experience</h2></div>
       <div className="relative pl-6" data-dither-root>
         <DitherBand
           variant="timeline"

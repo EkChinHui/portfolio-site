@@ -206,7 +206,7 @@
 }
 
 .prose h2 {
-  @apply text-xl font-medium tracking-tight mt-6 mb-2;
+  @apply text-2xl font-semibold tracking-tight mt-10 mb-2;
   color: var(--gruvbox-fg1);
 }
 
@@ -520,7 +520,7 @@ table {
 /* Back-to-top button: slides up and fades in, then lifts on hover */
 .scroll-top-btn {
   position: fixed;
-  bottom: max(1.5rem, var(--footer-showing, 0px) + 0.6rem);
+  bottom: 1.5rem;
   right: 1.5rem;
   z-index: 50;
   padding: 0.75rem;
@@ -629,6 +629,9 @@ table {
 .site-shell {
   font-family: var(--font-geist-sans), sans-serif;
   width: min(68rem, 100% - clamp(2rem, 9vw, 7rem));
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
   margin: 0 auto;
   padding-top: clamp(1rem, 3vw, 2rem);
   color: var(--gruvbox-fg1);
@@ -673,9 +676,19 @@ table {
 .lava-lamp {
   /* How much of the fade behind the text applies. The first-visit intro eases it in from 0. */
   --veil: 1;
-  --thin: rgb(0 0 0 / calc(1 - 0.8667 * var(--veil)));
-  mask-image: linear-gradient(110deg, var(--thin) 5%, var(--thin) 41%, rgb(0 0 0 / calc(1 - 0.4 * var(--veil))) 80%, black);
+  /* Two layers, set by lava-lamp.tsx: --body is the lamp behind the page, --end is the light
+     that comes up from the bottom of the screen when the footer arrives. */
+  --body: 1;
+  --end: 0;
+  --thin: rgb(0 0 0 / calc(var(--body) * (1 - 0.8667 * var(--veil))));
+  --from-below: linear-gradient(to top, rgb(0 0 0 / var(--end)) 12%, rgb(0 0 0 / calc(0.22 * var(--end))) 27%, transparent 60%);
+  mask-image:
+    linear-gradient(110deg, var(--thin) 5%, var(--thin) 41%, rgb(0 0 0 / calc(var(--body) * (1 - 0.4 * var(--veil)))) 80%, rgb(0 0 0 / var(--body))),
+    var(--from-below);
 }
+
+/* Grows to push the footer to the bottom of the screen on short pages */
+#main-content { flex: 1 0 auto; width: 100%; }
 
 .hero {
   display: grid;
@@ -686,11 +699,12 @@ table {
   padding-block: clamp(3rem, 7vw, 6rem);
 }
 
-.hero h1, .projects h1 {
-  font-size: clamp(3.25rem, 7.2vw, 5.75rem);
+.hero h1, .page-title {
+  font-size: clamp(3.25rem, 8.4vw, 7.4rem);
   font-weight: 700;
-  line-height: 1.04;
+  line-height: 1;
   letter-spacing: -0.065em;
+  margin-left: -0.05em; /* the stem of the first letter lines up with the text below */
 }
 
 .hero h1 span { color: var(--gruvbox-orange); }
@@ -714,7 +728,7 @@ table {
 }
 
 .portrait {
-  width: min(92%, 18.5rem);
+  width: min(92%, 17.5rem); /* the canvas is 280px; any other size bends the dither into squares */
   margin-inline: auto;
   position: relative;
   background-color: var(--gruvbox-bg0);
@@ -761,15 +775,35 @@ table {
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-color: var(--gruvbox-orange);
+  text-decoration-thickness: 1px;
+  transition: text-decoration-thickness var(--dur-snap) var(--ease-snap), color var(--dur-snap) var(--ease-snap);
+}
+.text-link [aria-hidden] { display: inline-block; margin-left: 0.25em; transition: transform var(--dur-quick) var(--ease-pop); }
+.text-link:focus-visible { text-decoration-thickness: 3px; }
+
+@media (hover: hover) {
+  .text-link:hover { color: var(--gruvbox-orange); text-decoration-thickness: 3px; }
+  .text-link:hover [aria-hidden] { transform: translateX(4px); }
 }
 
-.text-link:hover { color: var(--gruvbox-orange); }
-.projects h1 { margin: 3.5rem 0 2rem; font-size: 3rem; }
+.page-title { margin-block: clamp(3rem, 8vw, 6.5rem) clamp(2rem, 4vw, 3.25rem); }
 
 .project-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 1.25rem;
+}
+
+/* One lead project, then two, then three. Narrower screens list them one by one. */
+@media (min-width: 1024px) {
+  .project-card { grid-column: span 2; }
+  .project-card:nth-of-type(-n + 3) { grid-column: span 3; }
+  .project-card:first-of-type { grid-column: 1 / -1; flex-direction: row; }
+  .project-card:first-of-type .project-visual { width: 58%; aspect-ratio: auto; min-height: 25rem; }
+  .project-card:first-of-type .project-copy { padding: 2.25rem; justify-content: center; }
+  .project-card:first-of-type :is(h2, h3) { font-size: 2.1rem; line-height: 1.1; letter-spacing: -0.05em; text-wrap: balance; }
+  .project-card:first-of-type .project-copy p { font-size: 1.05rem; margin: 1.1rem 0 1.5rem; }
+  .project-card:first-of-type .technologies { margin-top: 0; }
 }
 
 .project-card {
@@ -793,6 +827,40 @@ table {
 .project-visual.study, .project-visual.school { background-color: #abcbba; }
 .project-visual.vinyl, .project-visual.census { background-color: #efd08b; }
 .project-visual svg { width: 93%; }
+
+/* ===== PROJECT ILLUSTRATIONS =====
+   Each one does what its project does, while the card is pointed at, has keyboard focus or,
+   on phones, is in the middle of the screen (data-play). Loops pause where they are; the
+   short ones play once and end as they began. */
+.project-visual :is(.spark, .spin, .drop, .fall, .type) { transform-box: fill-box; transform-origin: center; }
+.project-visual .spin { transform-box: view-box; transform-origin: 105px 53px; animation: spin 1.8s linear infinite var(--play, paused); }
+.project-visual .flow { animation: flow 0.7s linear infinite var(--play, paused); }
+.project-card:is(:focus-within, [data-play]) { --play: running; }
+.project-card:is(:focus-within, [data-play]) .spark { animation: spark 1.1s var(--ease-smooth); }
+.project-card:is(:focus-within, [data-play]) .tick { animation: tick 0.4s var(--ease-smooth) backwards; }
+.project-card:is(:focus-within, [data-play]) .drop { animation: drop 0.6s var(--ease-snap); }
+.project-card:is(:focus-within, [data-play]) .fall { animation: fall 1.4s ease-in-out; }
+.project-card:is(:focus-within, [data-play]) .type { animation: type 0.5s ease-in-out 3; }
+@media (hover: hover) {
+  .project-card:hover { --play: running; }
+  .project-card:hover .spark { animation: spark 1.1s var(--ease-smooth); }
+  .project-card:hover .tick { animation: tick 0.4s var(--ease-smooth) backwards; }
+  .project-card:hover .drop { animation: drop 0.6s var(--ease-snap); }
+  .project-card:hover .fall { animation: fall 1.4s ease-in-out; }
+  .project-card:hover .type { animation: type 0.5s ease-in-out 3; }
+}
+.project-card .tick { stroke-dasharray: 1; }
+.project-card .tick + .tick { animation-delay: 0.18s !important; }
+.project-card .tick + .tick + .tick { animation-delay: 0.36s !important; }
+.project-card .type + .type { animation-delay: 0.12s !important; }
+.project-card .type + .type + .type { animation-delay: 0.24s !important; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes flow { to { stroke-dashoffset: -8; } }
+@keyframes spark { 50% { transform: rotate(90deg) scale(1.18); } to { transform: rotate(180deg); } }
+@keyframes tick { from { stroke-dashoffset: 1; } }
+@keyframes drop { from { transform: translateY(-16px); } 60% { transform: none; } 78% { transform: translateY(-4px); } }
+@keyframes fall { 45%, 60% { transform: rotate(26deg) translateY(4px); } }
+@keyframes type { 40% { transform: translateY(-4px); } }
 
 .project-copy {
   display: flex;
@@ -870,6 +938,60 @@ table {
 }
 
 .post-meta time { white-space: nowrap; }
+.home-columns .post-list { margin-top: -0.75rem; }
+
+/* The blog index: large titles across the page, dates in their own column */
+.blog-index .post-list { border-top: 1px solid var(--gruvbox-bg4); }
+.blog-index .blog-post-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem 3rem;
+  align-items: baseline;
+  margin-inline: 0;
+  padding: 1.75rem 0;
+  border-bottom: 1px solid var(--gruvbox-bg4);
+  border-radius: 0;
+}
+.blog-index .post-title {
+  font-size: clamp(1.4rem, 3vw, 2.2rem);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.blog-index .post-title { transition: transform var(--dur-quick) var(--ease-smooth), color var(--dur-snap) var(--ease-snap); }
+@media (hover: hover) {
+  .blog-index .blog-post-card:hover { transform: none; background: none; }
+  .blog-index .blog-post-card:hover .post-title { transform: translateX(10px); color: var(--gruvbox-orange); }
+}
+.blog-index .post-summary { grid-row: 2; max-width: 58ch; font-weight: 400; line-height: 1.55; color: var(--gruvbox-fg0); }
+
+.post-heading {
+  font-size: clamp(2.1rem, 5vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+}
+.post-lead { margin-top: 1.25rem; font-size: 1.2rem; line-height: 1.5; color: var(--gruvbox-fg0); }
+.post-byline { margin: 1.25rem 0 2.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--gruvbox-bg4); }
+
+.lost { padding-top: clamp(3rem, 8vw, 6rem); }
+.lost-number {
+  display: flex;
+  align-items: center;
+  gap: 0.06em;
+  margin-left: -0.05em;
+  font-size: clamp(8rem, 27vw, 19rem);
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+}
+.lost-number svg { height: 0.76em; shape-rendering: crispEdges; }
+.lost h1 { margin-top: 2.5rem; font-size: clamp(1.6rem, 3.6vw, 2.5rem); font-weight: 650; line-height: 1.1; letter-spacing: -0.045em; }
+.lost p { margin: 0.9rem 0 1.6rem; color: var(--gruvbox-fg0); }
+@media (prefers-reduced-motion: no-preference) {
+  .lost .stir-a { animation: stir-out 1.6s step-end infinite; }
+  .lost .stir-b { animation: stir-in 1.6s step-end infinite; }
+}
 .about { margin-top: 4rem; }
 .about p { max-width: 66ch; margin: 1rem 0; }
 .interests { gap: 0.75rem 1.6rem; font-size: 0.94rem; }
@@ -900,28 +1022,29 @@ table {
 @keyframes hop { 0%, 93%, 98% { transform: none; } 90%, 95.5% { transform: translateY(-4px); } }
 @keyframes stir-out { 0% { visibility: visible; } 50% { visibility: hidden; } }
 @keyframes stir-in { 0% { visibility: hidden; } 50% { visibility: visible; } }
+/* The last screen: a large sign-off with the lava pooling underneath it. The space at the
+   bottom keeps the words clear of the brightest wax. */
 .site-shell footer {
   border-top: 1px solid var(--gruvbox-bg4);
-  margin: 4rem 0 3rem;
-  padding-top: 2rem;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
+  margin-top: clamp(4rem, 9vw, 7rem);
+  padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(9rem, 29vh, 16rem);
 }
-.site-shell footer h2 { font-size: 1.25rem; font-weight: 650; }
-.site-shell footer p { margin-left: auto; color: var(--gruvbox-grey1); font-size: 0.9rem; display: flex; align-items: center; gap: 0.6rem; }
+.site-shell footer h2 {
+  margin-left: -0.05em;
+  font-size: clamp(3rem, 10.5vw, 8.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.065em;
+}
+.site-shell footer ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-top: clamp(1.25rem, 3vw, 2.25rem); font-size: 1.1rem; font-weight: 500; }
+.site-shell footer a { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 32px; }
+.site-shell footer p { display: flex; align-items: center; gap: 0.6rem; margin-top: 1.5rem; color: var(--gruvbox-grey1); font-size: 0.9rem; }
 .site-shell footer .secret { padding-inline: 0.4rem; margin-inline: -0.4rem; }
-.site-shell footer ul { display: flex; flex-wrap: wrap; gap: 1.25rem; }
-.site-shell footer a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; }
-@media (max-width: 700px) {
-  .site-shell footer { align-items: start; flex-direction: column; gap: 0.4rem; }
-  .site-shell footer p { margin: 1rem 0 0; }
-}
 
 @media (min-width: 701px) and (max-width: 1023px) {
   .project-grid { grid-template-columns: 1fr; }
   .project-card { flex-direction: row; }
+  .project-visual { flex-shrink: 0; }
   .project-visual { width: 35%; aspect-ratio: auto; }
   .hero { gap: 1.75rem; }
 }
@@ -934,15 +1057,18 @@ table {
   .nav-container { padding: 2px 4px; font-size: 0.84rem; }
   .nav-container button { width: 36px; }
   .hero { display: flex; flex-direction: column-reverse; align-items: start; gap: 1.85rem; min-height: 0; padding: 3rem 0; }
-  .hero h1 { font-size: clamp(2.95rem, 12vw, 4rem); }
+  .hero h1 { font-size: clamp(2.95rem, 15vw, 5rem); }
   .portrait { width: clamp(6rem, 25vw, 8rem); margin-left: 8px; }
   .hero-role {
   text-wrap: balance; margin-top: 0.65rem; }
   .hero-summary { margin: 1rem 0 1.35rem; }
-  .lava-lamp { mask-image: linear-gradient(175deg, rgb(0 0 0 / calc(1 - 0.4667 * var(--veil))) 2%, var(--thin) 32%, var(--thin)); }
+  .lava-lamp { mask-image: linear-gradient(175deg, rgb(0 0 0 / calc(var(--body) * (1 - 0.4667 * var(--veil)))) 2%, var(--thin) 32%, var(--thin)), var(--from-below); }
+  .blog-index .blog-post-card { grid-template-columns: minmax(0, 1fr); }
+  .blog-index .post-summary { grid-row: auto; }
   .project-grid { grid-template-columns: minmax(0, 1fr); }
   .section-break { margin: 2.5rem 0; }
-  .about, .site-shell footer { margin-top: 2.5rem; }
+  .about { margin-top: 2.5rem; }
+  .site-shell footer ul { gap: 0.25rem 1.1rem; font-size: 1rem; }
   .section-heading { margin-bottom: 1rem; }
   .btn { padding-inline: clamp(0.5rem, 3vw, 0.75rem); }
   .scroll-top-btn { right: 0.7rem; bottom: 0.7rem; }

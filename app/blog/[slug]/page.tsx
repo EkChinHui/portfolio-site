@@ -33,6 +33,7 @@ export async function generateMetadata(props: {
   return {
     title,
     description,
+    alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
       title,
       description,
@@ -68,7 +69,7 @@ export default async function Blog(props: {
   const readingTime = getReadingTime(slug)
 
   return (
-    <section>
+    <section className="reading-column">
       <ReadingProgress />
       <script
         type="application/ld+json"
@@ -92,17 +93,14 @@ export default async function Blog(props: {
           }),
         }}
       />
-      <h1 className="title font-semibold text-2xl tracking-tighter">
+      <h1 className="title post-heading">
         {metadata.title}
       </h1>
-      <div className="flex justify-between items-center mt-2 mb-8 text-sm">
-        <p style={{ color: 'var(--gruvbox-grey1)' }}>
-          {formatDate(metadata.publishedAt)}
-        </p>
-        <p style={{ color: 'var(--gruvbox-grey1)' }}>
-          {readingTime}
-        </p>
-      </div>
+      <p className="post-lead">{metadata.summary}</p>
+      <p className="post-meta post-byline">
+        <time dateTime={metadata.publishedAt}>{formatDate(metadata.publishedAt)}</time>
+        <span aria-hidden="true"> · </span>{readingTime}
+      </p>
       <article className="prose">
         <Content />
       </article>

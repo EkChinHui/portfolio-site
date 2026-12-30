@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PlayInView } from './play-in-view'
 import { ProjectVisual, type Visual } from './project-visual'
 
 type Project = {
@@ -73,6 +74,7 @@ export function ProjectGrid({ selected = false }: { selected?: boolean }) {
   const Heading = selected ? 'h3' : 'h2'
   return (
     <div className="project-grid">
+      <PlayInView />
       {(selected ? projects.slice(0, 3) : projects).map(project => (
         <article className="project-card" key={project.visual}>
           <ProjectVisual visual={project.visual} />

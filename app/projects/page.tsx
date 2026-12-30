@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function Projects() {
   return (
     <section className="projects">
-      <h1>Projects</h1>
+      <h1 className="page-title">Projects</h1>
       <ProjectGrid />
     </section>
   )
