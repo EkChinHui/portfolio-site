@@ -1,4 +1,6 @@
-// Small diagrams of the work, drawn on the same grid as the dither pattern.
+import { DitheredDrawing } from './dithered-drawing'
+
+// Small diagrams of the work. DitheredDrawing redraws them in the lava lamp's pixels.
 // The enterprise diagram shows public capabilities, not internal infrastructure.
 // Parts with a class move when the card is pointed at; see PROJECT ILLUSTRATIONS in global.css.
 const paper = '#fff2c8'
@@ -122,6 +124,7 @@ export function ProjectVisual({ visual }: { visual: Visual }) {
       <svg viewBox="0 0 240 110" fill="none" stroke={ink} strokeWidth="2.3" strokeLinejoin="round">
         <Diagram />
       </svg>
+      <DitheredDrawing visual={visual} />
     </div>
   )
 }

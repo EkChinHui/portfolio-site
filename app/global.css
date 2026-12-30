@@ -827,6 +827,9 @@ table {
 .project-visual.study, .project-visual.school { background-color: #abcbba; }
 .project-visual.vinyl, .project-visual.census { background-color: #efd08b; }
 .project-visual svg { width: 93%; }
+.project-visual { position: relative; overflow: hidden; }
+.project-visual canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
+.project-visual[data-drawn] svg { opacity: 0; }
 
 /* ===== PROJECT ILLUSTRATIONS =====
    Each one does what its project does, while the card is pointed at, has keyboard focus or,
