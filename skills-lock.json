@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "awwwards": {
+      "commit": "f8ffba28b94a5ca20c5c75821af1c5fce5557a27",
+      "computedHash": "1041f249599c27a9252c469ce043d9ba8069989e1907ad6e53d5f7b69b1cf8db",
+      "installMode": "copy",
+      "skillPath": "awwwards/SKILL.md",
+      "source": "juliobsz/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

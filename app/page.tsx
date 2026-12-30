@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { BlogPosts } from 'app/components/posts'
 import Link from 'next/link'
 import { Hero } from 'app/components/hero'
@@ -6,6 +7,8 @@ import { Interests } from './components/interests'
 import { Experience } from 'app/components/experience'
 import { DitherBand } from 'app/components/dither/dither-band'
 import { baseUrl } from 'app/sitemap'
+
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 // Tells search engines who the site is about, so a search for the name can
 // show the role, employer and profiles together
@@ -57,7 +60,7 @@ export default function Page() {
       <section id="work" tabIndex={-1} aria-labelledby="selected-work">
         <div className="section-heading">
           <h2 id="selected-work">Selected work</h2>
-          <Link className="text-link" href="/projects">All projects <span aria-hidden="true">→</span></Link>
+          <Link className="text-link" href="/projects">All projects<span aria-hidden="true">→</span></Link>
         </div>
         <ProjectGrid selected />
       </section>
@@ -68,7 +71,7 @@ export default function Page() {
         <section>
           <div className="section-heading">
             <h2>Writing</h2>
-            <Link href="/blog" className="text-link">All posts <span aria-hidden="true">→</span></Link>
+            <Link href="/blog" className="text-link">All posts<span aria-hidden="true">→</span></Link>
           </div>
           <BlogPosts limit={3} />
         </section>

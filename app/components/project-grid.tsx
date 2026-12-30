@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PlayInView } from './play-in-view'
 import { ProjectVisual, type Visual } from './project-visual'
 
 type Project = {
@@ -41,7 +42,7 @@ const projects: Project[] = [
   },
   {
     visual: 'school',
-    title: 'S1 Helper',
+    title: 'S1 School Finder',
     description: 'A map for Singapore families comparing secondary schools. A Python scraper collects cut-off points for about 140 schools. Parents can filter by score, school type and distance.',
     tags: ['Python', 'React', 'Web scraping'],
     links: [
@@ -73,6 +74,7 @@ export function ProjectGrid({ selected = false }: { selected?: boolean }) {
   const Heading = selected ? 'h3' : 'h2'
   return (
     <div className="project-grid">
+      <PlayInView />
       {(selected ? projects.slice(0, 3) : projects).map(project => (
         <article className="project-card" key={project.visual}>
           <ProjectVisual visual={project.visual} />
