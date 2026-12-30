@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { usePathname } from 'next/navigation'
 import {
   getPattern,
@@ -21,6 +21,9 @@ const DESKTOP_BLOBS = 8
 const MOBILE_BLOBS = 6
 // Behind text the lava fades so the words stay easy to read
 const DIM_OPACITY = 0.10
+// Other pages open with some of the glow behind their title, and keep it beside the text
+const TITLE_OPACITY = 0.35
+const MARGIN_OPACITY = 0.6
 const WARM_UP_SECONDS = 25
 
 const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"]'
@@ -64,20 +67,25 @@ export function LavaLamp() {
   const isHome = pathname === '/'
 
   // Brightness follows the page: full in the home page's opening screen, dim behind text,
-  // and lit again from below as the footer arrives. The canvas takes the brighter of the
-  // two; the mask in global.css then holds the part behind text down to --body.
+  // brighter in the empty margins, and lit again from below as the footer arrives. The canvas
+  // takes the brightest of them; the mask in global.css then holds each part down to its own.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const update = () => {
-      const fade = isHome ? smoothstep(window.scrollY / (window.innerHeight * 0.65)) : 1
-      const body = 1 - (1 - DIM_OPACITY) * fade
+      const fade = smoothstep(window.scrollY / (window.innerHeight * (isHome ? 0.65 : 0.4)))
+      const top = isHome ? 1 : TITLE_OPACITY
+      const body = top - (top - DIM_OPACITY) * fade
       const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY
       const end = 1 - smoothstep(left / (window.innerHeight * 0.5))
-      const opacity = Math.max(body, end)
+      // The footer is wider than an article, so the margins go dark before it arrives
+      const clear = smoothstep((left / window.innerHeight - 0.35) / 0.35)
+      const margin = MARGIN_OPACITY * clear * (isHome ? fade : 1)
+      const opacity = Math.max(body, end, margin)
       canvas.style.opacity = String(opacity)
       canvas.style.setProperty('--body', String(body / opacity))
       canvas.style.setProperty('--end', String(end / opacity))
+      canvas.style.setProperty('--margin', String(margin / opacity))
     }
     update()
     // The page's height changes as pages, images and fonts arrive
@@ -91,6 +99,9 @@ export function LavaLamp() {
       window.removeEventListener('resize', update)
     }
   }, [isHome])
+
+  // Half the width of what the margins have to stay clear of: an article is narrower
+  const column = pathname.startsWith('/blog/') ? '19rem' : '34rem'
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -263,5 +274,5 @@ export function LavaLamp() {
     }
   }, [])
 
-  return <canvas ref={canvasRef} className="lava-lamp" aria-hidden="true" />
+  return <canvas ref={canvasRef} className="lava-lamp" style={{ '--column': column } as CSSProperties} aria-hidden="true" />
 }
