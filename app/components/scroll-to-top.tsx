@@ -3,14 +3,22 @@
 import { useEffect, useState } from 'react'
 import { prefersReducedMotion } from './dither/core'
 
-// Back-to-top button on every page. It appears once the first screen has scrolled away,
-// so it never sits on top of the home page's opening controls.
+// Back-to-top button on every page. It comes out when someone heads back up, or reaches the
+// end, where the footer leaves room for it. While they read on it stays out of the way.
 export function ScrollToTop() {
   const [isVisible, setIsVisible] = useState(false)
 
   useEffect(() => {
+    let last = window.scrollY
+    let headingUp = false
     const update = () => {
-      setIsVisible(window.scrollY > Math.max(400, window.innerHeight * 0.9))
+      const y = window.scrollY
+      if (Math.abs(y - last) > 4) {
+        headingUp = y < last
+        last = y
+      }
+      const atEnd = document.documentElement.scrollHeight - window.innerHeight - y < 40
+      setIsVisible(y > Math.max(400, window.innerHeight * 0.9) && (headingUp || atEnd))
     }
     update()
     window.addEventListener('scroll', update, { passive: true })

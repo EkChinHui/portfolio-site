@@ -15,7 +15,7 @@ const AUTO = 5 // the cord pulls itself if nobody does
 const LIT = 0.35 // the light catches
 const DIVE = 3.6 // the greeting has been read, in we go
 const DIVE_FOR = 1.7
-const ARRIVE = DIVE + DIVE_FOR * 0.78 // the page starts to come in
+const ARRIVE = DIVE + DIVE_FOR * 0.6 // the page starts to come in, as the glass fills the screen
 const END = DIVE + DIVE_FOR + 1
 const PULL = 55 // CSS pixels of drag, or of trying to scroll, that count as a pull
 
@@ -216,7 +216,7 @@ export function LampIntro({ onDone }: { onDone: () => void }) {
         }
         skip.hidden = true
       }
-      lava.veil(smoothstep(t - DIVE - DIVE_FOR * 0.85))
+      lava.veil(smoothstep(t - DIVE - DIVE_FOR * 0.65))
       // A bulb warms up red first, then turns into the site's colours on the way in
       const turned = smoothstep(z * 1.3 - 0.2)
       lava.draw(dt, now, z > 0

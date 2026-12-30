@@ -42,7 +42,7 @@ const projects: Project[] = [
   },
   {
     visual: 'school',
-    title: 'S1 Helper',
+    title: 'S1 School Finder',
     description: 'A map for Singapore families comparing secondary schools. A Python scraper collects cut-off points for about 140 schools. Parents can filter by score, school type and distance.',
     tags: ['Python', 'React', 'Web scraping'],
     links: [

@@ -144,8 +144,11 @@
   text-decoration-color: var(--gruvbox-grey1);
 }
 
-.prose a:hover {
-  text-decoration-color: var(--gruvbox-orange);
+@media (hover: hover) {
+  .prose a:hover {
+    text-decoration-color: var(--gruvbox-orange);
+    text-decoration-thickness: 0.2em;
+  }
 }
 
 .prose .anchor:after {
@@ -786,6 +789,7 @@ table {
   text-decoration-thickness: 1px;
   transition: text-decoration-thickness var(--dur-snap) var(--ease-snap), color var(--dur-snap) var(--ease-snap);
 }
+.section-heading .text-link { padding-block: 0.3rem; } /* easier to tap */
 .text-link [aria-hidden] { display: inline-block; margin-left: 0.25em; transition: transform var(--dur-quick) var(--ease-pop); }
 .text-link:focus-visible { text-decoration-thickness: 3px; }
 
